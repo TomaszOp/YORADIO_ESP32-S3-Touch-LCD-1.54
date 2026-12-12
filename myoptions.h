@@ -27,6 +27,8 @@
 /* -- Névnapok megjelenítése -- Display name days --
 Supported languages: HU, PL, NL, GR, DE (UA Local/namedays/namedays_UA.h is not filled in.) */
 #define NAMEDAYS_FILE PL
+/* Polskie tagi ID3 zapisane w Windows-1250 (np. "Fabryka Małp" zamiast "Fabryka Ma³p") */
+#define ID3_LATIN_AS_CP1250 true
 
 #define USE_BUILTIN_LED false /* The RGB LED does not turn on.. */
 

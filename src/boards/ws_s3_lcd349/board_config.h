@@ -39,7 +39,13 @@
 #define I2S_DOUT 45
 /* MUTE_PIN nie jest zdefiniowany: wzmacniacz nie ma GPIO, tryb pracy ustawia TCA9554 P7 (NS_MODE) */
 
-/*----- Przyciski BOOT (GPIO0), PWR (GPIO16) – krok 2 -----*/
+/*----- Przyciski: PWR (GPIO16) i BOOT (GPIO0), oba aktywne niskim -----*/
+/* BTN_NAV_2KEYS (controls.cpp): PWR klik = poprzednia stacja/plik (na liście kursor w górę), BOOT klik = następna (w dół),
+   długie BOOT = na liście uruchom stację/plik lub wejdź do folderu, na ekranie radia otwórz listę stacji/plików,
+   podwójne BOOT = zmiana trybu stacje ↔ karta SD (na liście: zamknij listę), podwójne PWR = początek listy, długie PWR = start/stop */
+#define BTN_LEFT   16  /* PWR */
+#define BTN_RIGHT  0   /* BOOT */
+#define BTN_NAV_2KEYS
 
 /*----- SD CARD -----*/
 /* Slot TF na natywnym SDMMC, tylko 1 linia danych (D1–D3 i wykrywanie karty nie są podłączone na V2), doc/32327/32327_sd.md.

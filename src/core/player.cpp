@@ -42,6 +42,7 @@ void Player::init() {
   _resumeFilePos = 0;
   _hasError = false;
   playerQueue = xQueueCreate(5, sizeof(playerRequestParams_t));
+  Audio::id3LatinAsCp1250 = ID3_LATIN_AS_CP1250;
   if (MUTE_PIN != 255) {
     pinMode(MUTE_PIN, OUTPUT);  // przed setOutputPins(), które od razu zapisuje MUTE_PIN
   }

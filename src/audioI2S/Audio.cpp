@@ -2131,7 +2131,8 @@ int Audio::read_ID3_Header(uint8_t* data, size_t len) {
 
             uint16_t cd_len = 0;
             if (textEncodingByte == 0)
-                cd_len = 1 + content_descriptor.copy_from_iso8859_1((const uint8_t*)(m_ID3Hdr.iBuff.get() + idx)); // iso8859_1
+                cd_len = 1 + (id3LatinAsCp1250 ? content_descriptor.copy_from_cp1250((const uint8_t*)(m_ID3Hdr.iBuff.get() + idx))
+                                               : content_descriptor.copy_from_iso8859_1((const uint8_t*)(m_ID3Hdr.iBuff.get() + idx))); // iso8859_1
             else if (textEncodingByte == 3)
                 cd_len = 1 + content_descriptor.copy_from((const char*)(m_ID3Hdr.iBuff.get() + idx)); // utf-8
             else
@@ -2142,8 +2143,9 @@ int Audio::read_ID3_Header(uint8_t* data, size_t len) {
             // AUDIO_LOG_INFO("Tag: %s, Length: %i, Format: %s", m_ID3Hdr.tag, textDataLength, encodingTab[textEncodingByte]);
         } else {
             if (textEncodingByte == 0) {
-                tmp.copy_from_iso8859_1((const uint8_t*)m_ID3Hdr.iBuff.get() + idx);
-            } // ISO-8859-1
+                if (id3LatinAsCp1250) tmp.copy_from_cp1250((const uint8_t*)m_ID3Hdr.iBuff.get() + idx);
+                else tmp.copy_from_iso8859_1((const uint8_t*)m_ID3Hdr.iBuff.get() + idx);
+            } // ISO-8859-1 (yoRadio: opcjonalnie CP1250)
             else if (textEncodingByte == 1 || textEncodingByte == 2) {
                 tmp.copy_from_utf16((const uint8_t*)m_ID3Hdr.iBuff.get() + idx, isBigEndian);
             } // UTF-16LE oder UTF-16BE

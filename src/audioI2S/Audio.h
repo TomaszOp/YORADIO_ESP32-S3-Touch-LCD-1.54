@@ -95,6 +95,7 @@ class Audio {
     Audio(uint8_t i2sPort = I2S_NUM_0);
     ~Audio();
     std::mutex mutex_info; // mutex_info as member
+    static inline bool id3LatinAsCp1250 = false; // yoRadio: teksty ID3 "ISO-8859-1" dekodowane jako CP1250 (polskie tagi)
 
     // callbacks ---------------------------------------------------------
     typedef enum { evt_info = 0, evt_id3data, evt_eof, evt_name, evt_icydescription, evt_streamtitle, evt_bitrate, evt_icyurl, evt_icylogo, evt_lasthost, evt_image, evt_lyrics, evt_log } event_t;

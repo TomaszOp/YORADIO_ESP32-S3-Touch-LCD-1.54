@@ -30,6 +30,14 @@ OneButton         button[]{{BTN_LEFT, true, BTN_INTERNALPULLUP}, {BTN_CENTER, tr
 constexpr uint8_t nrOfButtons = sizeof(button) / sizeof(button[0]);
 #endif
 
+#ifdef BTN_NAV_2KEYS
+// Dwa przyciski (np. Waveshare 3.49: BTN_LEFT = PWR, BTN_RIGHT = BOOT) – obsługa list stacji i plików bez dotyku
+static void nav2Step(bool next);
+static void nav2Select();
+static void nav2Top();
+static bool nav2PendingTop = false; // podwójne PWR na ekranie odtwarzacza: po otwarciu listy kursor na górę
+#endif
+
 #if ENC_HALFQUARD == false
 #    define ENCODER_STEPS 4
 #elif ENC_HALFQUARD == true
@@ -142,6 +150,12 @@ void initControls() {
 void loopControls() {
     if (display.mode() == UPDATING || display.mode() == SDCHANGE) return;
     if (SDC_CS == 255 && display.mode() == LOST) return;
+#ifdef BTN_NAV_2KEYS
+    if (nav2PendingTop && display.mode() == STATIONS) {
+        nav2PendingTop = false;
+        nav2Top();
+    }
+#endif
     if (ctrls_on_loop) ctrls_on_loop();
 #if ENC_BTNL != 255
     encoder1Loop();
@@ -511,7 +525,60 @@ void irLoop() {
 }
 #endif // if IR_PIN!=255
 
+#ifdef BTN_NAV_2KEYS
+// klik: na liście kursor, na ekranie odtwarzacza poprzednia/następna stacja lub plik, gdzie indziej powrót do odtwarzacza
+static void nav2Step(bool next) {
+    if (network.status != CONNECTED && network.status != SDREADY) return;
+    if (display.mode() == STATIONS) {
+        controlsEvent(next);
+    } else if (display.mode() == PLAYER) {
+        if (next) {
+            player.next();
+        } else {
+            player.prev();
+        }
+    } else {
+        display.putRequest(NEWMODE, PLAYER);
+    }
+}
+
+// długie BOOT: na liście uruchom stację/plik albo wejdź do folderu (także ".."), na ekranie odtwarzacza otwórz listę
+static void nav2Select() {
+    if (network.status != CONNECTED && network.status != SDREADY) return;
+    if (display.mode() == STATIONS) {
+        onBtnClick(EVT_BTNCENTER);
+    } else if (display.mode() == PLAYER) {
+        display.putRequest(NEWMODE, STATIONS);
+    } else {
+        display.putRequest(NEWMODE, PLAYER);
+    }
+}
+
+// podwójne PWR: kursor na początek listy stacji / plików (z ekranu odtwarzacza najpierw otwiera listę)
+static void nav2Top() {
+    if (network.status != CONNECTED && network.status != SDREADY) return;
+    if (display.mode() != STATIONS) {
+        nav2PendingTop = true;
+        display.putRequest(NEWMODE, STATIONS);
+        return;
+    }
+    display.resetQueue();
+    display.currentPlItem = 1;
+    display.putRequest(DRAWPLAYLIST, 1);
+}
+#endif
+
 void onBtnLongPressStart(int id) {
+#ifdef BTN_NAV_2KEYS
+    if ((controlEvt_e)id == EVT_BTNLEFT) { // długie PWR: start/stop
+        if (network.status == CONNECTED || network.status == SDREADY) player.toggle();
+        return;
+    }
+    if ((controlEvt_e)id == EVT_BTNRIGHT) { // długie BOOT: wybór z listy / otwarcie listy
+        nav2Select();
+        return;
+    }
+#endif
     switch ((controlEvt_e)id) {
         case EVT_BTNLEFT:
         case EVT_BTNRIGHT:
@@ -633,7 +700,11 @@ void onBtnClick(int id) {
     if (network.status != CONNECTED && network.status != SDREADY && (controlEvt_e)id != EVT_BTNMODE && !passBnCenter) return;
     switch (btnid) {
         case EVT_BTNLEFT: {
+#ifdef BTN_NAV_2KEYS
+            nav2Step(false); // PWR: poprzednia
+#else
             controlsEvent(false);
+#endif
             break;
         }
         case EVT_BTNCENTER:
@@ -662,7 +733,11 @@ void onBtnClick(int id) {
             break;
         }
         case EVT_BTNRIGHT: {
+#ifdef BTN_NAV_2KEYS
+            nav2Step(true); // BOOT: następna
+#else
             controlsEvent(true);
+#endif
             break;
         }
         case EVT_BTNUP:
@@ -706,6 +781,10 @@ void onBtnDoubleClick(int id) {
     }
     switch ((controlEvt_e)id) {
         case EVT_BTNLEFT: {
+#ifdef BTN_NAV_2KEYS
+            nav2Top(); // podwójne PWR: początek listy
+            return;
+#endif
             if (network.status != CONNECTED && network.status != SDREADY) return;
             // poza ekranem odtwarzacza (lista stacji/plików, głośność) dwa szybkie kliknięcia = dwa kroki;
             // wcześniej podwójne kliknięcie było tu ignorowane i kursor na liście „gubił” naciśnięcia
@@ -724,6 +803,18 @@ void onBtnDoubleClick(int id) {
             break;
         }
         case EVT_BTNRIGHT: {
+#ifdef BTN_NAV_2KEYS
+            // podwójne BOOT: na ekranie radia zmiana trybu stacje ↔ karta SD, na liście – powrót do ekranu radia
+            if (network.status != CONNECTED && network.status != SDREADY) return;
+            if (display.mode() == PLAYER) {
+#    ifdef USE_SD
+                config.changeMode();
+#    endif
+            } else {
+                display.putRequest(NEWMODE, PLAYER);
+            }
+            return;
+#endif
             if (network.status != CONNECTED && network.status != SDREADY) return;
             // poza ekranem odtwarzacza (lista stacji/plików, głośność) dwa szybkie kliknięcia = dwa kroki;
             // wcześniej podwójne kliknięcie było tu ignorowane i kursor na liście „gubił” naciśnięcia

@@ -314,6 +314,9 @@ STORE YOUR SETTINGS IN THE *** myoptions.h *** FILE.
 #ifndef BRIGHTNESS_PIN
   #define BRIGHTNESS_PIN 255   // BRIGHTNESS Pin
 #endif
+#ifndef ID3_LATIN_AS_CP1250
+  #define ID3_LATIN_AS_CP1250 false  // true: tagi ID3 oznaczone jako ISO-8859-1 czytane jako Windows-1250 (polskie znaki)
+#endif
 #ifndef BRIGHTNESS_INVERTED
   #define BRIGHTNESS_INVERTED false  // true: podświetlenie aktywne niskim (PWM odwrócony), patrz backlightpwm.h
 #endif
