@@ -435,12 +435,12 @@ void Display::_drawNextStationNum(uint16_t num) {
     _nums->setText(num, "%d");
 }
 
-void Display::putRequest(displayRequestType_e type, int payload) {
+void Display::putRequest(displayRequestType_e type, int payload, bool noWait) {
     if (displayQueue == NULL) { return; }
     requestParams_t request;
     request.type = type;
     request.payload = payload;
-    xQueueSend(displayQueue, &request, DSQ_SEND_DELAY);
+    xQueueSend(displayQueue, &request, noWait ? 0 : DSQ_SEND_DELAY);
     #ifdef USE_NEXTION
     nextion.putRequest(request);
     #endif
@@ -773,7 +773,7 @@ void Display::_start() {
     config.setTitle(LANG::const_PlReady);
 }
 
-void Display::putRequest(displayRequestType_e type, int payload) {
+void Display::putRequest(displayRequestType_e type, int payload, bool noWait) {
     if (type == DSP_START) { _start(); }
     #ifdef USE_NEXTION
     requestParams_t request;

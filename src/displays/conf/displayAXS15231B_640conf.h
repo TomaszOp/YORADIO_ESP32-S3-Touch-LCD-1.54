@@ -50,6 +50,11 @@ const WidgetConfig iptxtConf      PROGMEM = { TFT_FRAMEWDT, 142, 2, WA_LEFT };
 const WidgetConfig voltxtConf     PROGMEM = { 0, 142, 2, WA_CENTER };
 const WidgetConfig chtxtConf      PROGMEM = { 400, 142, 2, WA_LEFT };
 const WidgetConfig rssiConf       PROGMEM = { TFT_FRAMEWDT, 142, 2, WA_RIGHT };
+/* IKONA TRYBU RADIO / KARTA SD (na lewo od ikony WiFi); stuknięcie w prawy dolny róg przełącza tryb */
+#define MODEICON_ENABLED
+const WidgetConfig modeIconConf   PROGMEM = { 596, 146, 1, WA_LEFT }; /* lewy górny róg ikony 8x8 */
+#define MODEICON_TOUCH_X 560
+#define MODEICON_TOUCH_Y 132
 const WidgetConfig bitrateConf    PROGMEM = { DSP_WIDTH-320, 80, 2, WA_RIGHT };    // prawy brzeg x 320 – prostokąt bufora zegara zaczyna się ok. 25 px przed cyframi
 
 const WidgetConfig numConf        PROGMEM = { 0, 125, 70, WA_CENTER };   // duża liczba (głośność), czcionka zegara

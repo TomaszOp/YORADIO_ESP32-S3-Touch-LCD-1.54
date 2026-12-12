@@ -213,6 +213,7 @@ STORE YOUR SETTINGS IN THE *** myoptions.h *** FILE.
 #define TS_MODEL_GT911          2
 #define TS_MODEL_FT6X36         3
 #define TS_MODEL_CST816         4
+#define TS_MODEL_AXS15231B      5   // dotyk wbudowany w AXS15231B (Waveshare ESP32-S3-Touch-LCD-3.49), Wire1
 
 #ifndef TS_MODEL
   #define TS_MODEL              TS_MODEL_UNDEFINED

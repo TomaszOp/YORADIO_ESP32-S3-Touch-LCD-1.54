@@ -35,7 +35,7 @@ class Display {
     void _start();
     bool ready() { return _bootStep==2; }
     void resetQueue();
-    void putRequest(displayRequestType_e type, int payload=0);
+    void putRequest(displayRequestType_e type, int payload=0, bool noWait=false); // noWait: przy pełnej kolejce pomiń
     void flip();
     void invert();
     bool deepsleep();
@@ -94,7 +94,7 @@ class Display {
     void mode(displayMode_e m) { _mode=m; }
     void init();
     void _start();
-    void putRequest(displayRequestType_e type, int payload=0);
+    void putRequest(displayRequestType_e type, int payload=0, bool noWait=false); // noWait: przy pełnej kolejce pomiń
     void loop(){}
     bool ready() { return true; }
     void resetQueue(){}

@@ -86,6 +86,29 @@ static bool cst816Read() {
     g_cstY = ((d[3] & 0x0F) << 8) | d[4];
     return true;
 }
+    #elif TS_MODEL == TS_MODEL_AXS15231B
+        #include <Wire.h>
+// Dotyk wbudowany w AXS15231B (Waveshare ESP32-S3-Touch-LCD-3.49), I2C 0x3B na osobnej magistrali Wire1 (TS_SDA/TS_SCL),
+// odpytywany co 20 ms (INT jest na ekspanderze TCA9554). Protokół: doc/32327/32327_touch.md
+        #define AXS_TOUCH_ADDR 0x3B
+static uint16_t g_axsX = 0;
+static uint16_t g_axsY = 0;
+
+// Komenda odczytu (11 bajtów), odpowiedź: [1] liczba punktów (1..4 = dotyk), [2..3] X 12 bit, [4..5] Y 12 bit.
+// X biegnie wzdłuż długiego boku (0..640), Y wzdłuż krótkiego (0..172), w układzie natywnym panelu.
+static bool axsTouchRead() {
+    static const uint8_t cmd[11] = {0xB5, 0xAB, 0xA5, 0x5A, 0x00, 0x00, 0x00, 0x0E, 0x00, 0x00, 0x00};
+    Wire1.beginTransmission(AXS_TOUCH_ADDR);
+    Wire1.write(cmd, sizeof(cmd));
+    if (Wire1.endTransmission(false) != 0) return false;
+    if (Wire1.requestFrom(AXS_TOUCH_ADDR, 14) != 14) return false;
+    uint8_t d[14];
+    for (uint8_t i = 0; i < 14; i++) d[i] = Wire1.read();
+    if (d[1] == 0 || d[1] > 4) return false;
+    g_axsX = ((d[2] & 0x0F) << 8) | d[3];
+    g_axsY = ((d[4] & 0x0F) << 8) | d[5];
+    return true;
+}
     #endif
 
 void TouchScreen::init(uint16_t w, uint16_t h) {
@@ -127,6 +150,9 @@ void TouchScreen::init(uint16_t w, uint16_t h) {
     Wire.write(0xFE); // DisAutoSleep: układ zawsze odpowiada na I2C
     Wire.write(0x01);
     Serial.printf("[TOUCH] CST816 init %s\n", Wire.endTransmission() == 0 ? "OK" : "FAILED");
+    #endif
+    #if TS_MODEL == TS_MODEL_AXS15231B
+    Serial.printf("[TOUCH] AXS15231B Wire1 (SDA %d, SCL %d) %s\n", TS_SDA, TS_SCL, Wire1.begin(TS_SDA, TS_SCL, 300000) ? "OK" : "FAILED");
     #endif
     _width = w;
     _height = h;
@@ -271,6 +297,20 @@ void TouchScreen::loop() {
         #ifdef Y_TOUCH_MIRRORING
         touchY = (_height - 1) - touchY;
         #endif
+    #elif TS_MODEL == TS_MODEL_AXS15231B
+        // ekran poziomo (setRotation 1): x = 639 - rawX, y = 171 - rawY; fliptouch (ekran obrócony, rotation 3): bez odwracania
+        touchX = min<uint16_t>(g_axsX, _width - 1);
+        touchY = min<uint16_t>(g_axsY, _height - 1);
+        if (!config.store.fliptouch) {
+            touchX = (_width - 1) - touchX;
+            touchY = (_height - 1) - touchY;
+        }
+        #ifdef X_TOUCH_MIRRORING
+        touchX = (_width - 1) - touchX;
+        #endif
+        #ifdef Y_TOUCH_MIRRORING
+        touchY = (_height - 1) - touchY;
+        #endif
     #endif
 
         if (newTouch) { /************************** START TOUCH *************************************/
@@ -302,7 +342,7 @@ void TouchScreen::loop() {
                         touchLongPress = millis();
                         if (display.mode() == PLAYER || display.mode() == VOL) {
                             int16_t xDelta = map(abs(touchVol - touchX), 0, _width, 0, TS_STEPS);
-                            display.putRequest(NEWMODE, VOL);
+                            if (display.mode() != VOL) { display.putRequest(NEWMODE, VOL, true); } // bez ponownego przerysowania co 20 ms; pełna kolejka nie blokuje pętli
                             if (xDelta > 1) {
                                 controlsEvent((touchVol - touchX) < 0);
                                 touchVol = touchX;
@@ -315,7 +355,7 @@ void TouchScreen::loop() {
                         touchLongPress = millis();
                         if (display.mode() == PLAYER || display.mode() == STATIONS) {
                             int16_t yDelta = map(abs(touchStation - touchY), 0, _height, 0, TS_STEPS);
-                            display.putRequest(NEWMODE, STATIONS);
+                            if (display.mode() != STATIONS) { display.putRequest(NEWMODE, STATIONS, true); } // j.w.
                             if (yDelta > 1) {
                                 controlsEvent((touchStation - touchY) < 0);
                                 touchStation = touchY;
@@ -495,6 +535,8 @@ bool TouchScreen::_istouched() {
     return ((uint32_t)(millis() - g_ftLastMs) < 50);
     #elif TS_MODEL == TS_MODEL_CST816
     return cst816Read();
+    #elif TS_MODEL == TS_MODEL_AXS15231B
+    return axsTouchRead();
     #endif
 }
 

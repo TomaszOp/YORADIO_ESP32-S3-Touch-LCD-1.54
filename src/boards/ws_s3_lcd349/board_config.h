@@ -30,7 +30,12 @@
 #define BRIGHTNESS_PIN      42
 #define BRIGHTNESS_INVERTED true
 
-/*----- Dotyk AXS15231B (I2C 17/18) – krok 2, TS_MODEL nie jest zdefiniowany -----*/
+/*----- Dotyk wbudowany w AXS15231B: I2C 0x3B na osobnej magistrali Wire1 (SDA 17, SCL 18), INT na TCA9554 P0 (odpytywanie) -----*/
+/* Gesty jak na 1.54 (touchscreen.cpp): przesunięcie w poziomie = głośność, w pionie = lista stacji/plików,
+   stuknięcie = start/stop lub wybór z listy, przytrzymanie > 1 s = lista / powrót, ikona trybu w stopce = radio/SD */
+#define TS_MODEL TS_MODEL_AXS15231B
+#define TS_SDA   17
+#define TS_SCL   18
 
 /*----- Kodek ES8311, MCLK z ESP32 -----*/
 #define I2S_MCLK 7
