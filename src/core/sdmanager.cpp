@@ -66,6 +66,7 @@ bool SDManager::start(){
 #endif
 
 void SDManager::stop(){
+  Serial.println("##[SD]#\tunmount");
   end();
   ready = false;
 }

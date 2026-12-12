@@ -979,6 +979,11 @@ int8_t FlacDecoder::decodeFrame(uint8_t* inbuf, int32_t* bytesLeft) {
         FLAC_LOG_ERROR("Flac, reserved blocksize unsupported, block size code: %i", FLACFrameHeader->blockSizeCode);
         return FLAC_ERR;
     }
+    // yoRadio: rozmiar bloku spoza zakresu ze STREAMINFO = uszkodzona albo fałszywa ramka
+    if (FLACMetadataBlock->maxblocksize && m_numOfOutSamples > FLACMetadataBlock->maxblocksize) {
+        FLAC_LOG_ERROR("Flac block size %i > STREAMINFO max %i", m_numOfOutSamples, FLACMetadataBlock->maxblocksize);
+        return FLAC_ERR;
+    }
 
     if (FLACFrameHeader->sampleRateCode == 12)
         readUint(8, bytesLeft);
@@ -1133,6 +1138,11 @@ int8_t FlacDecoder::decodeSubframe(uint8_t sampleDepth, uint8_t ch, int32_t* byt
 int8_t FlacDecoder::decodeFixedPredictionSubframe(uint8_t predOrder, uint8_t sampleDepth, uint8_t ch, int32_t* bytesLeft) { // SUBFRAME_FIXED
 
     uint8_t ret = 0;
+    // yoRadio: sprawdzenie PRZED zapisem próbek rozgrzewkowych – uszkodzona/fałszywa ramka pisała poza bufor
+    if (predOrder > 4 || predOrder > m_numOfOutSamples) {
+        FLAC_LOG_ERROR("Flac fixed predictor order %i invalid for block size %i", predOrder, m_numOfOutSamples);
+        return FLAC_ERR;
+    }
     for (uint8_t i = 0; i < predOrder; i++) m_samplesBuffer[ch][i] = readSignedInt(sampleDepth, bytesLeft); // Unencoded warm-up samples (n = frame's bits-per-sample * predictor order).
     ret = decodeResiduals(predOrder, ch, bytesLeft);
     if (ret) return ret;
@@ -1165,6 +1175,11 @@ int8_t FlacDecoder::decodeFixedPredictionSubframe(uint8_t predOrder, uint8_t sam
 // —————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 int8_t FlacDecoder::decodeLinearPredictiveCodingSubframe(int32_t lpcOrder, int32_t sampleDepth, uint8_t ch, int32_t* bytesLeft) {
     int8_t ret = 0;
+    // yoRadio: rząd LPC (do 32) nie może przekraczać rozmiaru bloku – inaczej zapis poza m_samplesBuffer
+    if (lpcOrder > (int32_t)m_numOfOutSamples) {
+        FLAC_LOG_ERROR("Flac LPC order %i invalid for block size %i", lpcOrder, m_numOfOutSamples);
+        return FLAC_ERR;
+    }
     for (int32_t i = 0; i < lpcOrder; i++) {
         m_samplesBuffer[ch][i] = readSignedInt(sampleDepth, bytesLeft); // Unencoded warm-up samples (n = frame's bits-per-sample * lpc order).
     }

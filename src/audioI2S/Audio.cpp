@@ -7322,6 +7322,23 @@ int32_t Audio::flac_correctResumeFilePos() {
         if (reserved_bit != 0) continue;
         if (channel_assign >= 11) continue; // 11-15 reserved
         if (bps_code == 0x07) continue;     // reserved
+        if (bps_code == 0x03) continue;     // reserved
+        if (blocksize_code == 0) continue;  // reserved
+        if (samplerate_code == 15) continue; // invalid
+
+        // yoRadio: sam CRC-8 przepuszcza ~1/256 fałszywych nagłówków w danych audio, a fałszywa ramka psuła dekoder
+        // (zapisy poza bufor, reset przy przewijaniu). Nagłówek musi zgadzać się z parametrami strumienia.
+        if (m_decoder) {
+            static const uint32_t srTab[12] = {0, 88200, 176400, 192000, 8000, 16000, 22050, 24000, 32000, 44100, 48000, 96000};
+            static const uint8_t  bpsTab[8] = {0, 8, 12, 0, 16, 20, 24, 32};
+            uint32_t sr = m_decoder->getSampleRate();
+            uint8_t  bps = m_decoder->getBitsPerSample();
+            uint8_t  ch = m_decoder->getChannels();
+            if (sr && samplerate_code >= 1 && samplerate_code <= 11 && srTab[samplerate_code] != sr) continue;
+            if (bps && bps_code != 0 && bpsTab[bps_code] != bps) continue;
+            uint8_t frameCh = channel_assign < 8 ? channel_assign + 1 : 2;
+            if (ch && frameCh != ch) continue;
+        }
 
         size_t pos = i + 4; // first byte of UTF8
         int    len = utf8_length(p[pos]);
@@ -7338,7 +7355,7 @@ int32_t Audio::flac_correctResumeFilePos() {
         if (crc != p[crc_end]) continue;
 
         // === Wenn wir hier ankommen: 99,9999 % sicher ein echter Frame ===
-        AUDIO_LOG_ERROR(">>> ECHTER FLAC-FRAME gefunden bei Offset %u", (uint32_t)i);
+        AUDIO_LOG_INFO("FLAC seek: frame at offset %u (bs %u, sr %u, ch %u, bps %u)", (uint32_t)i, blocksize_code, samplerate_code, channel_assign, bps_code);
         return (int32_t)i;
     }
 

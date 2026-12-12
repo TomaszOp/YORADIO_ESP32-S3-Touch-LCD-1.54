@@ -248,11 +248,24 @@ void Player::loop() {
       #ifdef USE_SD
       case PR_CHECKSD:
       {
+        // Karta uznana za wyjętą dopiero po 3 kolejnych nieudanych odczytach (~6 s): w trybie 1-bit przy przewijaniu
+        // zdarza się pojedynczy błąd. Przed odmontowaniem zamykamy plik audio – inaczej Audio czytało dalej przez
+        // zwolnioną strukturę karty (reset w sdmmc_read_sectors).
+        static uint8_t sdFails = 0;
         if (config.getMode() == PM_SDCARD) {
-          if (!sdman.cardPresent()) {
+          if (sdman.cardPresent()) {
+            sdFails = 0;
+          } else if (++sdFails < 3) {
+            Serial.printf("##[SD]#\tcard not responding (%u/3)\n", sdFails);
+          } else {
+            sdFails = 0;
+            Serial.println("##[SD]#\tcard removed -> stop, switching to WEB");
+            _stop();
             sdman.stop();
             config.changeMode(PM_WEB);
           }
+        } else {
+          sdFails = 0;
         }
         break;
       }
