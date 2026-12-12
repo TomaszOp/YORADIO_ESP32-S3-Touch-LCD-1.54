@@ -82,6 +82,11 @@ void my_audio_info(Audio::msg_t m) {
   if (strstr(msg, "Account already in use") != nullptr || strstr(msg, "HTTP/1.0 401") != nullptr) {
     player.setError(msg);
   }
+  // Serwer milczy po 3 próbach (Audio::giveUpNoResponse) – błąd na ekranie i STOP zamiast wiecznego łączenia
+  if (m.e == Audio::evt_log && strstr(msg, "stream not responding") != nullptr) {
+    player.setError(msg);
+    player.sendCommand({PR_STOP, 0}, 0);
+  }
 
   // --------------------------------------------------------------------
   // EVENT-ALAPÚ FELDOLGOZÁS (m.e alapján)

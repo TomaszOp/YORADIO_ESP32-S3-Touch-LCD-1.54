@@ -3478,6 +3478,27 @@ exit:
         AUDIO_LOG_ERROR("i2s err %i", m_plCh.err);
 }
 // —————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
+// Ponowne połączenie z tym samym adresem po timeoucie nagłówka. connecttohost() ustawia m_f_firstLoop, a loop() zeruje
+// wtedy m_lVar razem z licznikiem prób – bez zachowania licznika martwy strumień łączyłby się w nieskończoność.
+// Nowa stacja (connecttohost z odtwarzacza) nadal zaczyna z licznikiem 0.
+void Audio::reconnectKeepRetries(bool m3u8) {
+    uint8_t retries = m_lVar.count + 1;
+    if (m3u8) m_f_reset_m3u8Codec = false;
+    connecttohost(m_lastHost.get());
+    if (m_f_firstLoop) {
+        m_f_firstLoop = false;
+        memset(&m_lVar, 0, sizeof(m_lVar));
+    }
+    m_lVar.count = retries;
+}
+
+// Serwer przyjmuje połączenie, ale nie odpowiada – po 3 próbach koniec (yoRadio: audiohandlers.h zgłasza błąd i STOP)
+void Audio::giveUpNoResponse() {
+    AUDIO_LOG_ERROR("stream not responding, giving up after %i retries", m_lVar.count);
+    m_lVar.count = 0;
+    stopSong();
+}
+// —————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 void Audio::loop() {
     if (!m_f_running) return;
 
@@ -3491,10 +3512,10 @@ void Audio::loop() {
             case AUDIO_LOCALFILE: processLocalFile(); break;
             case HTTP_RESPONSE_HEADER:
                 if (!parseHttpResponseHeader()) {
-                    if (m_f_timeout && m_lVar.count < 3) {
+                    if (m_f_timeout) {
                         m_f_timeout = false;
-                        m_lVar.count++;
-                        connecttohost(m_lastHost.get());
+                        if (m_lVar.count < 3) reconnectKeepRetries(false);
+                        else giveUpNoResponse();
                     }
                 } else {
                     m_lVar.count = 0;
@@ -3517,11 +3538,10 @@ void Audio::loop() {
         switch (m_dataMode) {
             case HTTP_RESPONSE_HEADER:
                 if (!parseHttpResponseHeader()) {
-                    if (m_f_timeout && m_lVar.count < 3) {
+                    if (m_f_timeout) {
                         m_f_timeout = false;
-                        m_lVar.count++;
-                        m_f_reset_m3u8Codec = false;
-                        connecttohost(m_lastHost.get());
+                        if (m_lVar.count < 3) reconnectKeepRetries(true);
+                        else giveUpNoResponse();
                     }
                 } else {
                     m_lVar.count = 0;

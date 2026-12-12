@@ -209,6 +209,8 @@ class Audio {
     void                     showstreamtitle(char* ml);
     bool                     parseContentType(char* ct);
     bool                     parseHttpResponseHeader();
+    void                     reconnectKeepRetries(bool m3u8); // yoRadio: ponowne łączenie z zachowaniem licznika prób
+    void                     giveUpNoResponse();              // yoRadio: koniec prób – błąd i stop
     bool                     parseHttpRangeHeader();
     bool                     initializeDecoder();
     esp_err_t                I2Sstart();

@@ -65,7 +65,7 @@ public:
   void initHeaders(const char *file);
   void setError();
   void setError(const char *e);
-  void sendCommand(playerRequestParams_t request);
+  void sendCommand(playerRequestParams_t request, TickType_t wait = PLQ_SEND_DELAY); // wait 0: przy pełnej kolejce pomiń
   void resetQueue();
 #ifdef MQTT_ROOT_TOPIC
   void browseUrl();

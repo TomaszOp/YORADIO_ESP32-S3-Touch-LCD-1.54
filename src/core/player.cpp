@@ -76,11 +76,11 @@ void Player::init() {
   Serial.println("done");
 }
 
-void Player::sendCommand(playerRequestParams_t request) {
+void Player::sendCommand(playerRequestParams_t request, TickType_t wait) {
   if (playerQueue == NULL) {
     return;
   }
-  xQueueSend(playerQueue, &request, PLQ_SEND_DELAY);
+  xQueueSend(playerQueue, &request, wait);
 }
 
 void Player::resetQueue() {
@@ -167,7 +167,11 @@ void Player::loop() {
     return;
   }
   playerRequestParams_t requestP;
-  if (xQueueReceive(playerQueue, &requestP, isRunning() ? PL_QUEUE_TICKS : PL_QUEUE_TICKS_ST)) {
+  TickType_t waitTicks = isRunning() ? PL_QUEUE_TICKS : PL_QUEUE_TICKS_ST;
+  // Wszystkie polecenia z kolejki w jednym obiegu: Audio::loop() potrafi blokować kilka sekund (np. martwy strumień),
+  // a po jednym poleceniu na obieg kolejka zapychała się poleceniami tła i zmiana stacji z WWW przepadała.
+  while (xQueueReceive(playerQueue, &requestP, waitTicks)) {
+    waitTicks = 0;
     switch (requestP.type) {
       case PR_STOP: _stop(); break;
       case PR_SELECT:
