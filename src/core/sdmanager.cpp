@@ -35,11 +35,20 @@ SDManager sdman(FSImplPtr(new VFSImpl()));
 // Natywny SDMMC (np. Waveshare ESP32-S3-Touch-LCD-1.54): 4 linie danych, a gdy karta nie ruszy, 1 linia
 bool SDManager::start(){
   if(_card) return ready = true;
+#ifdef SD_SDMMC_1BIT
+  // Płytka z jedną linią danych (np. Waveshare 3.49 V2): piny ustawiane przed każdym begin()
+  ready = setPins(SD_SDMMC_PINS) && begin("/sdcard", true, false, SDMMC_FREQ_DEFAULT);
+  if(!ready){
+    vTaskDelay(50);
+    ready = setPins(SD_SDMMC_PINS) && begin("/sdcard", true, false, SDMMC_FREQ_DEFAULT);
+  }
+#else
   ready = setPins(SD_SDMMC_PINS) && begin("/sdcard", false, false, SDMMC_FREQ_DEFAULT);
   if(!ready){
     vTaskDelay(50);
     ready = begin("/sdcard", true, false, SDMMC_FREQ_DEFAULT);
   }
+#endif
   if(!ready) Serial.println("##[ERROR]#\tSD_MMC mount failed");
   return ready;
 }

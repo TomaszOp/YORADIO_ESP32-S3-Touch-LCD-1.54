@@ -39,7 +39,14 @@
 #define I2S_DOUT 45
 /* MUTE_PIN nie jest zdefiniowany: wzmacniacz nie ma GPIO, tryb pracy ustawia TCA9554 P7 (NS_MODE) */
 
-/*----- Przyciski BOOT (GPIO0), PWR (GPIO16) i karta SD (SDMMC 1-bit 41/39/40) – krok 2 -----*/
+/*----- Przyciski BOOT (GPIO0), PWR (GPIO16) – krok 2 -----*/
+
+/*----- SD CARD -----*/
+/* Slot TF na natywnym SDMMC, tylko 1 linia danych (D1–D3 i wykrywanie karty nie są podłączone na V2), doc/32327/32327_sd.md.
+   SDC_CS (= D3, GPIO38, w trybie 1-bit nieużywany) służy tylko do włączenia obsługi karty (USE_SD). */
+#define SDC_CS         38
+#define SD_SDMMC_PINS  41, 39, 40  /* CLK, CMD, D0 */
+#define SD_SDMMC_1BIT              /* sdmanager.cpp: od razu tryb 1-bit, bez próby 4-bit */
 
 /*----- Stałe płytki (ws_s3_lcd349.cpp) -----*/
 #define WS349_I2C_SDA      47
