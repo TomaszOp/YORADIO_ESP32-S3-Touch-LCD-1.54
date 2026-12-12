@@ -89,51 +89,42 @@ The board is selected by the PlatformIO environment, not by editing `myoptions.h
 
 ## What was changed
 
-The sections below up to "Uploading" describe the 1.54 port. The pins listed under `myoptions.h` are now in
-`src/boards/ws_s3_lcd154/board_config.h`. The 3.49 port and the changes shared by both boards are described
-in the next sections.
+Changes compared to the original [VaraiTamas/yoRadio](https://github.com/VaraiTamas/yoRadio) 0.8.8, in three groups:
 
-### `myoptions.h`
-- Set the board, the `DSP_ST7789_240` display (instead of the `DSP_SSD1322` OLED) and the display, touch and I2S pins
-  from the table above.
-- Added `I2S_MCLK 8`, because the ES8311 codec needs an MCLK clock from the ESP32.
-- `MUTE_PIN 7` / `MUTE_VAL LOW` turns the amplifier on during playback and off after stopping.
-- Buttons arranged to match the case: `BTN_LEFT 0`, `BTN_CENTER 5`, `BTN_RIGHT 4`.
+- **A. Shared by both boards** – common code (`src/core`, `src/displays/widgets`, `src/audioI2S`, `locale`, `data/www`,
+  `platformio.ini`); it works the same on the 1.54 and the 3.49,
+- **B. Only ESP32-S3-Touch-LCD-1.54** – `src/boards/ws_s3_lcd154/`, the ST7789 display and the CST816 touch,
+- **C. Only ESP32-S3-Touch-LCD-3.49** – `src/boards/ws_s3_lcd349/`, the AXS15231B display and touch, buttons, backlight.
+
+Board-specific code is compiled only for its environment (`BOARD_WS_S3_TOUCH_LCD_154` / `_349`, the display and
+touch model), so a change for one board does not affect the other.
+
+### A. Shared by both boards
+
+#### Settings (`myoptions.h`)
+
+Board pins are now in `src/boards/<board>/board_config.h`; `myoptions.h` keeps the settings shared by both boards:
+
 - Both encoders disabled, because their pins conflicted with the board.
 - `ENCODERS_INDEPENDENT` commented out. This option blocked switching the station list by holding a button.
 - Interface language, name days and time announcements changed from HU to PL.
-- microSD card enabled: `SDC_CS 14` and `SD_SDMMC_PINS 16, 15, 17, 18, 13, 14` (CLK, CMD, D0, D1, D2, D3, following
-  the Waveshare `07_sd_card_test` example). The slot is wired to the native SDMMC interface, so the card works through
-  the SD_MMC library in 4-bit mode. If that fails, the program tries 1-bit mode. `SDC_CS` is only used here to
-  enable card support. The first version used SPI mode (`SD_SPIPINS`), but the card initialised with errors
-  (`APP_OP_COND failed`, `f_mount failed`) and the radio froze after switching to the card. Because the radio remembers
-  the selected mode, it then froze on every boot until the card was removed.
+
+#### SD card over SDMMC
+
 - `src/core/sdmanager.h`, `src/core/sdmanager.cpp`: when `SD_SDMMC_PINS` is defined, `SDManager` inherits from
   `fs::SDMMCFS` (SD_MMC) instead of `fs::SDFS` (SD over SPI), and `start()` sets the pins and mounts the card through SD_MMC
   (20 MHz). Without this option it works as before over SPI.
+- `SD_SDMMC_1BIT` (used by the 3.49) mounts the card directly in 1-bit mode, setting the pins before every attempt.
 
-### Board initialisation: `src/boards/ws_s3_lcd154/` (new directory)
-- `ws_s3_lcd154.cpp` implements `yoradio_on_setup()`, called at the start of `setup()`. The function:
-  - sets GPIO 2 high (battery power hold; has no effect when powered from USB),
-  - starts I2C on pins 42/41,
-  - starts the display SPI on pins 38/39 before the Adafruit library does,
-  - initialises the ES8311 codec: MCLK from the pin at a 256x ratio, 16-bit I2S, hardware volume 85 %
-    (`WS154_CODEC_VOLUME`), microphone off.
-- `es8311.cpp/.h`, `es8311_reg.h` are the Espressif ES8311 driver (Apache-2.0), copied from the Waveshare examples.
+#### Audio
+
+- `src/core/options.h`: new option `I2S_MCLK` (default -1, unused).
+- `src/core/player.cpp` passes `I2S_MCLK` to `setPinout()`. The audio library generates MCLK = 256 x fs.
+- `src/boards/common/es8311.cpp/.h`, `es8311_reg.h` (shared by both boards) are the Espressif ES8311 driver (Apache-2.0), copied from the Waveshare examples.
   In the header `driver/i2c.h` was replaced with `hal/i2c_types.h`.
 
-### ST7789 240x240 display
-- `src/displays/dspcore.h` got a new branch for `DSP_ST7789_240`. This fork previously supported only the 320x240 ST7789.
-- `src/displays/displayST7789.h` includes the 240x240 configuration.
-- `src/displays/conf/displayST7789_240conf.h` (new file) is the screen layout for 240x240. It is based on
-  `displayST7789conf.h` from the fork and `displayST7789_240conf.h` from [e2002/yoradio](https://github.com/e2002/yoradio).
-- `src/displays/displayST7789.cpp`:
-  - on this board colours are inverted by default, as in `DSP_ST7789_170`, so that they display correctly;
-  - the screen is rotated 180° by default to match its position in the case. The "flip screen" option in the web settings
-    restores 0° orientation.
-  - The image offset in ST7789 memory stays at the Adafruit library default. A different setting shifted the image
-    by 80 px.
-- `platformio.ini`: added the `adafruit/Adafruit ST7735 and ST7789 Library` library.
+#### Polish characters, station names, dates and ID3 tags
+
 - Polish characters on screen: `copy_glcdfont.py` (in `platformio.ini` as `extra_scripts = pre:...`) copies the 5x7
   font from `locale/glcdfont/PL, SK, DE, RO, S, A/glcdfont.c` into the Adafruit GFX library in `.pio/libdeps` before
   every build. `utf8Pol.cpp` maps ą, ę, ł etc. to characters of this font, and the stock GFX font showed other symbols
@@ -146,20 +137,12 @@ in the next sections.
   with the playlist name written without diacritics (case-insensitive). If it does, that beginning is replaced with the
   playlist name and the rest is kept: "Radio Płońsk 93,6 FM". Other stream texts (e.g. a station description without
   diacritics) cannot be corrected.
+- **ID3 tags in Windows-1250**: Polish tags saved as "ISO-8859-1" are decoded as CP1250 (`ID3_LATIN_AS_CP1250 true`
+  in `myoptions.h`), e.g. "Fabryka Małp" instead of "Fabryka Ma³p". UTF-8 and UTF-16 tags and stream titles are unchanged.
+- **Date in Polish**: months in the genitive case, e.g. "12 grudnia" instead of "12 grudzień" (`locale/displayL10n_pl.h`).
 
-### CST816 touch
-- `src/core/options.h`: new constant `TS_MODEL_CST816 4`.
-- `src/core/touchscreen.cpp` has a new driver. After reset (pin 47) it disables the chip's auto-sleep and every 20 ms
-  reads registers 0x02–0x06 (finger count, X, Y). Coordinates rotate together with the screen, so touch is also
-  rotated 180° by default. The "flip touch" option restores it.
-- `src/core/config.cpp`: for CST816, I2C is initialised and the bus is scanned. The boot log shows the addresses
-  found, e.g. 0x15 and 0x18.
+#### Web page
 
-### Audio
-- `src/core/options.h`: new option `I2S_MCLK` (default -1, unused).
-- `src/core/player.cpp` passes `I2S_MCLK` to `setPinout()`. The audio library generates MCLK = 256 x fs.
-
-### Web page
 - `data/www/style.css.gz`: on a phone (width up to 480 px) the station list in the player has a fixed height
   (60 % of the screen, min. 260 px), and the whole page scrolls. Previously the list only got the remaining space
   and shrank, even to a single item, when the song title wrapped to another line.
@@ -168,7 +151,6 @@ in the next sections.
 - `data/www/script.js.gz`: when no station in `playlist.csv` has a genre (4th column), the genre drop-down is
   hidden, and the field's label and hint only mention searching by name. After genres are added the filter
   comes back automatically.
-
 - `data/www/style.css.gz`: long names without spaces (e.g. a stream URL instead of a station name) wrap to the next
   line. Previously they stretched the page on a phone to about 800 px width, so the whole page was scaled down
   and the icons changed size. On touch screens buttons no longer stay highlighted after a tap.
@@ -193,7 +175,8 @@ in the next sections.
   retries every 2 s (up to 5 times). Previously the list stayed empty until the page was reloaded. The list is fetched
   again only after a radio/SD mode change, not on every reconnect.
 
-### Player
+#### Player
+
 - `src/core/player.cpp`: when switching through several stations quickly, the player connects only to the last one
   selected. Previously every station-change command waited in a queue and the radio connected to each station in turn
   (up to about 6 s each), which could mean up to a minute of silence.
@@ -223,8 +206,111 @@ in the next sections.
   when the page changed, so after switching radio/SD or the card folder it showed radio stations or the previous folder.
 - `data/www/script.js.gz`, `data/www/style.css.gz`: in the SD card list folders have a folder icon and a bold name,
   and ".." has an arrow icon. After a folder change the page loads the new list by itself.
+- a station whose server accepts the connection but sends nothing is retried 3 times and then stopped with an error
+  on the screen (`src/audioI2S/Audio.cpp`). Previously the audio library reset its retry counter on every
+  reconnect and connected forever;
+- the player takes all waiting commands from its queue in one pass, and background commands (VU, SD check) are sent
+  without waiting (`src/core/player.cpp`, `timekeeper.cpp`). Previously the queue filled up during a dead stream
+  and station changes from the web page were silently lost.
 
-### ESP32-S3-Touch-LCD-3.49 port
+#### Touch, boot log, OTA in SD mode
+
+- **Touch**: a swipe switches to the volume or list screen only if it is not already shown, and touch requests to the
+  display never wait for a full queue (`src/core/touchscreen.cpp`, `Display::putRequest(..., noWait)`). Previously
+  every 20 ms of swiping redrew the whole page and could stall the radio for a few seconds.
+- **Boot log**: no `Invalid IO 255` and `IO 7 is not set as GPIO` errors (unused buttons and `POWER_LED` are not
+  configured, `MUTE_PIN` is set as output before its first write), no second `Wire.begin()` when the board already
+  started I2C (`BOARD_INITS_I2C`). The log shows how much of SPIFFS is used and whether it had to be formatted
+  (`SPIFFS mount failed -> formatting`).
+- **OTA in SD mode**: in SD card mode WiFi connects in the background, so ArduinoOTA and mDNS start only after the
+  connection (`src/main.cpp`, `src/core/network.cpp`). Previously `Failed starting MDNS` appeared and the
+  `yoradio-XXXXXX.local` name did not work.
+
+#### Uploading over WiFi (OTA)
+
+Firmware and the file system can be uploaded wirelessly while the radio is on the network (`USE_OTA true` in `myoptions.h`):
+- **From PlatformIO:** use `ws154_ota` or `ws349_ota` (`upload_protocol = espota`). The radio gets its IP from DHCP,
+  so `upload_port` holds the mDNS name shown in the boot log (`OTA server at: yoradio-XXXXXX.local`). Enter your
+  radio's name there, or give the IP on the command line with `--upload-port 192.168.x.x`.
+  In VS Code select the environment in the bottom bar and use the usual Upload / Upload Filesystem Image buttons.
+  If you set `OTA_PASS` in `myoptions.h`, uncomment `upload_flags = --auth=...`.
+- **From the browser:** the radio's update page (form with a firmware / SPIFFS choice) accepts
+  `.pio/build/ws154/firmware.bin` or `.pio/build/ws349/firmware.bin` (make sure it matches the board) and `spiffs.bin`.
+- `src/main.cpp`: SPIFFS is unmounted before a file system upload over ArduinoOTA.
+
+#### Uploading
+
+- `platformio.ini`: `upload_speed = 460800`. At higher speeds uploading over native USB kept failing.
+- If uploading fails, force download mode: unplug USB, hold the left button (BOOT), plug USB in
+  and release the button.
+- The web file system (`data/`) can also be uploaded through the browser while the radio is on the network.
+
+Commands for both boards (the first upload of a board must be over USB):
+
+```bash
+~/.platformio/penv/bin/pio run -e ws154 -t upload        # 1.54 firmware over USB
+~/.platformio/penv/bin/pio run -e ws154 -t uploadfs      # 1.54 web files (SPIFFS) over USB
+~/.platformio/penv/bin/pio run -e ws349 -t upload        # 3.49 firmware over USB
+~/.platformio/penv/bin/pio run -e ws349 -t uploadfs      # 3.49 web files (SPIFFS) over USB
+~/.platformio/penv/bin/pio run -e ws349_ota -t upload    # 3.49 over WiFi (mDNS name from platformio.ini)
+~/.platformio/penv/bin/pio run -e ws349_ota -t upload --upload-port 192.168.x.x   # over WiFi by IP
+~/.platformio/penv/bin/pio device monitor -e ws349       # serial log over USB-C
+```
+
+> **Note:** if the web page is missing after `uploadfs`, check the boot log line `SPIFFS mounted (used/total bytes)`.
+> The web page files can also be uploaded through the browser: open `http://<radio-IP>/` and select the files from
+> `data/www/` and `data/data/playlist.csv`.
+
+### B. Only ESP32-S3-Touch-LCD-1.54
+
+#### Pins (`src/boards/ws_s3_lcd154/board_config.h`)
+
+- Set the board, the `DSP_ST7789_240` display (instead of the `DSP_SSD1322` OLED) and the display, touch and I2S pins
+  from the table above.
+- Added `I2S_MCLK 8`, because the ES8311 codec needs an MCLK clock from the ESP32.
+- `MUTE_PIN 7` / `MUTE_VAL LOW` turns the amplifier on during playback and off after stopping.
+- Buttons arranged to match the case: `BTN_LEFT 0`, `BTN_CENTER 5`, `BTN_RIGHT 4`.
+- microSD card enabled: `SDC_CS 14` and `SD_SDMMC_PINS 16, 15, 17, 18, 13, 14` (CLK, CMD, D0, D1, D2, D3, following
+  the Waveshare `07_sd_card_test` example). The slot is wired to the native SDMMC interface, so the card works through
+  the SD_MMC library in 4-bit mode. If that fails, the program tries 1-bit mode. `SDC_CS` is only used here to
+  enable card support. The first version used SPI mode (`SD_SPIPINS`), but the card initialised with errors
+  (`APP_OP_COND failed`, `f_mount failed`) and the radio froze after switching to the card. Because the radio remembers
+  the selected mode, it then froze on every boot until the card was removed.
+
+#### Board initialisation: `src/boards/ws_s3_lcd154/`
+
+- `ws_s3_lcd154.cpp` implements `yoradio_on_setup()`, called at the start of `setup()`. The function:
+  - sets GPIO 2 high (battery power hold; has no effect when powered from USB),
+  - starts I2C on pins 42/41,
+  - starts the display SPI on pins 38/39 before the Adafruit library does,
+  - initialises the ES8311 codec: MCLK from the pin at a 256x ratio, 16-bit I2S, hardware volume 85 %
+    (`WS154_CODEC_VOLUME`), microphone off.
+
+#### ST7789 240x240 display
+
+- `src/displays/dspcore.h` got a new branch for `DSP_ST7789_240`. This fork previously supported only the 320x240 ST7789.
+- `src/displays/displayST7789.h` includes the 240x240 configuration.
+- `src/displays/conf/displayST7789_240conf.h` (new file) is the screen layout for 240x240. It is based on
+  `displayST7789conf.h` from the fork and `displayST7789_240conf.h` from [e2002/yoradio](https://github.com/e2002/yoradio).
+- `src/displays/displayST7789.cpp`:
+  - on this board colours are inverted by default, as in `DSP_ST7789_170`, so that they display correctly;
+  - the screen is rotated 180° by default to match its position in the case. The "flip screen" option in the web settings
+    restores 0° orientation.
+  - The image offset in ST7789 memory stays at the Adafruit library default. A different setting shifted the image
+    by 80 px.
+- `platformio.ini`: added the `adafruit/Adafruit ST7735 and ST7789 Library` library.
+
+#### CST816 touch
+
+- `src/core/options.h`: new constant `TS_MODEL_CST816 4`.
+- `src/core/touchscreen.cpp` has a new driver. After reset (pin 47) it disables the chip's auto-sleep and every 20 ms
+  reads registers 0x02–0x06 (finger count, X, Y). Coordinates rotate together with the screen, so touch is also
+  rotated 180° by default. The "flip touch" option restores it.
+- `src/core/config.cpp`: for CST816, I2C is initialised and the bus is scanned. The boot log shows the addresses
+  found, e.g. 0x15 and 0x18.
+
+### C. Only ESP32-S3-Touch-LCD-3.49
+
 - **Board initialisation** (`src/boards/ws_s3_lcd349/`): `yoradio_on_setup()` turns the backlight off, starts I2C on
   47/48, sets the TCA9554 expander (first the outputs: SYS_EN = 1 keeps battery power, NS_MODE = 1 enables the speaker
   amplifier, LCD_RST = 1, BL_EN = 0, then the pin directions) and initialises the ES8311 codec exactly as on the 1.54
@@ -251,61 +337,6 @@ in the next sections.
   The same gestures as on the 1.54 (see "Button controls"). The "flip touch" option rotates it by 180°.
   A tap in the bottom right corner (radio/SD icon next to WiFi) switches the mode, as on the 1.54.
 - **Buttons**: two buttons with their own layout (`BTN_NAV_2KEYS`), see "Button controls".
-
-### Changes shared by both boards
-- **Player**:
-  - a station whose server accepts the connection but sends nothing is retried 3 times and then stopped with an error
-    on the screen (`src/audioI2S/Audio.cpp`). Previously the audio library reset its retry counter on every
-    reconnect and connected forever;
-  - the player takes all waiting commands from its queue in one pass, and background commands (VU, SD check) are sent
-    without waiting (`src/core/player.cpp`, `timekeeper.cpp`). Previously the queue filled up during a dead stream
-    and station changes from the web page were silently lost.
-- **ID3 tags in Windows-1250**: Polish tags saved as "ISO-8859-1" are decoded as CP1250 (`ID3_LATIN_AS_CP1250 true`
-  in `myoptions.h`), e.g. "Fabryka Małp" instead of "Fabryka Ma³p". UTF-8 and UTF-16 tags and stream titles are unchanged.
-- **Date in Polish**: months in the genitive case, e.g. "12 grudnia" instead of "12 grudzień" (`locale/displayL10n_pl.h`).
-- **Touch**: a swipe switches to the volume or list screen only if it is not already shown, and touch requests to the
-  display never wait for a full queue (`src/core/touchscreen.cpp`, `Display::putRequest(..., noWait)`). Previously
-  every 20 ms of swiping redrew the whole page and could stall the radio for a few seconds.
-- **Boot log**: no `Invalid IO 255` and `IO 7 is not set as GPIO` errors (unused buttons and `POWER_LED` are not
-  configured, `MUTE_PIN` is set as output before its first write), no second `Wire.begin()` when the board already
-  started I2C (`BOARD_INITS_I2C`). The log shows how much of SPIFFS is used and whether it had to be formatted
-  (`SPIFFS mount failed -> formatting`).
-- **OTA in SD mode**: in SD card mode WiFi connects in the background, so ArduinoOTA and mDNS start only after the
-  connection (`src/main.cpp`, `src/core/network.cpp`). Previously `Failed starting MDNS` appeared and the
-  `yoradio-XXXXXX.local` name did not work.
-
-### Uploading over WiFi (OTA)
-Firmware and the file system can be uploaded wirelessly while the radio is on the network (`USE_OTA true` in `myoptions.h`):
-- **From PlatformIO:** use `ws154_ota` or `ws349_ota` (`upload_protocol = espota`). The radio gets its IP from DHCP,
-  so `upload_port` holds the mDNS name shown in the boot log (`OTA server at: yoradio-XXXXXX.local`). Enter your
-  radio's name there, or give the IP on the command line with `--upload-port 192.168.x.x`.
-  In VS Code select the environment in the bottom bar and use the usual Upload / Upload Filesystem Image buttons.
-  If you set `OTA_PASS` in `myoptions.h`, uncomment `upload_flags = --auth=...`.
-- **From the browser:** the radio's update page (form with a firmware / SPIFFS choice) accepts
-  `.pio/build/ws154/firmware.bin` or `.pio/build/ws349/firmware.bin` (make sure it matches the board) and `spiffs.bin`.
-- `src/main.cpp`: SPIFFS is unmounted before a file system upload over ArduinoOTA.
-
-### Uploading
-- `platformio.ini`: `upload_speed = 460800`. At higher speeds uploading over native USB kept failing.
-- If uploading fails, force download mode: unplug USB, hold the left button (BOOT), plug USB in
-  and release the button.
-- The web file system (`data/`) can also be uploaded through the browser while the radio is on the network.
-
-Commands for both boards (the first upload of a board must be over USB):
-
-```bash
-~/.platformio/penv/bin/pio run -e ws154 -t upload        # 1.54 firmware over USB
-~/.platformio/penv/bin/pio run -e ws154 -t uploadfs      # 1.54 web files (SPIFFS) over USB
-~/.platformio/penv/bin/pio run -e ws349 -t upload        # 3.49 firmware over USB
-~/.platformio/penv/bin/pio run -e ws349 -t uploadfs      # 3.49 web files (SPIFFS) over USB
-~/.platformio/penv/bin/pio run -e ws349_ota -t upload    # 3.49 over WiFi (mDNS name from platformio.ini)
-~/.platformio/penv/bin/pio run -e ws349_ota -t upload --upload-port 192.168.x.x   # over WiFi by IP
-~/.platformio/penv/bin/pio device monitor -e ws349       # serial log over USB-C
-```
-
-> **Note:** if the web page is missing after `uploadfs`, check the boot log line `SPIFFS mounted (used/total bytes)`.
-> The web page files can also be uploaded through the browser: open `http://<radio-IP>/` and select the files from
-> `data/www/` and `data/data/playlist.csv`.
 
 ## Button controls
 
@@ -425,51 +456,42 @@ Płytkę wybiera środowisko PlatformIO, a nie edycja `myoptions.h`:
 
 ## Co zmieniono
 
-Sekcje poniżej, aż do „Wgrywanie”, opisują port na 1.54. Piny wymienione w części `myoptions.h` są teraz w
-`src/boards/ws_s3_lcd154/board_config.h`. Port na 3.49 i zmiany wspólne dla obu płytek są opisane w kolejnych
-sekcjach.
+Zmiany względem oryginału [VaraiTamas/yoRadio](https://github.com/VaraiTamas/yoRadio) 0.8.8, w trzech grupach:
 
-### `myoptions.h`
-- Ustawiono płytkę, wyświetlacz `DSP_ST7789_240` (zamiast OLED `DSP_SSD1322`) oraz piny ekranu, dotyku i I2S
-  z tabeli powyżej.
-- Dodano `I2S_MCLK 8`, bo kodek ES8311 potrzebuje zegara MCLK z ESP32.
-- `MUTE_PIN 7` / `MUTE_VAL LOW` włącza wzmacniacz podczas odtwarzania i wyłącza go po zatrzymaniu.
-- Przyciski ułożone zgodnie z obudową: `BTN_LEFT 0`, `BTN_CENTER 5`, `BTN_RIGHT 4`.
+- **A. Wspólne dla obu płytek** – wspólny kod (`src/core`, `src/displays/widgets`, `src/audioI2S`, `locale`, `data/www`,
+  `platformio.ini`); działa tak samo na 1.54 i na 3.49,
+- **B. Tylko ESP32-S3-Touch-LCD-1.54** – `src/boards/ws_s3_lcd154/`, wyświetlacz ST7789 i dotyk CST816,
+- **C. Tylko ESP32-S3-Touch-LCD-3.49** – `src/boards/ws_s3_lcd349/`, wyświetlacz i dotyk AXS15231B, przyciski, podświetlenie.
+
+Kod konkretnej płytki kompiluje się tylko w jej środowisku (`BOARD_WS_S3_TOUCH_LCD_154` / `_349`, model ekranu
+i dotyku), więc zmiana dla jednej płytki nie wpływa na drugą.
+
+### A. Wspólne dla obu płytek
+
+#### Ustawienia (`myoptions.h`)
+
+Piny płytek są teraz w `src/boards/<płytka>/board_config.h`; w `myoptions.h` zostały ustawienia wspólne dla obu płytek:
+
 - Wyłączono oba enkodery, bo ich piny kolidowały z płytką.
 - Zakomentowano `ENCODERS_INDEPENDENT`. Ta opcja blokowała przełączanie listy stacji przytrzymaniem przycisku.
 - Język interfejsu, imieniny i zapowiedzi czasu zmieniono z HU na PL.
-- Włączono kartę microSD: `SDC_CS 14` i `SD_SDMMC_PINS 16, 15, 17, 18, 13, 14` (CLK, CMD, D0, D1, D2, D3, według
-  przykładu `07_sd_card_test` Waveshare). Slot jest podłączony pod natywny interfejs SDMMC, więc karta działa przez
-  bibliotekę SD_MMC w trybie 4-bitowym. Jeśli w nim nie ruszy, program próbuje trybu 1-bitowego. `SDC_CS` służy tu tylko do
-  włączenia obsługi karty. Pierwsza wersja używała trybu SPI (`SD_SPIPINS`), ale karta inicjowała się z błędami
-  (`APP_OP_COND failed`, `f_mount failed`), a radio wieszało się po przełączeniu na kartę. Ponieważ radio pamięta
-  wybrany tryb, wieszało się potem przy każdym starcie, dopóki nie wyjęto karty.
+
+#### Karta SD przez SDMMC
+
 - `src/core/sdmanager.h`, `src/core/sdmanager.cpp`: gdy zdefiniowane jest `SD_SDMMC_PINS`, `SDManager` dziedziczy po
   `fs::SDMMCFS` (SD_MMC) zamiast `fs::SDFS` (SD przez SPI), a `start()` ustawia piny i montuje kartę przez SD_MMC
   (20 MHz). Bez tej opcji działa po staremu przez SPI.
+- `SD_SDMMC_1BIT` (używane przez 3.49) montuje kartę od razu w trybie 1-bitowym, ustawiając piny przed każdą próbą.
 
-### Inicjalizacja płytki: `src/boards/ws_s3_lcd154/` (nowy katalog)
-- `ws_s3_lcd154.cpp` implementuje `yoradio_on_setup()`, wywoływane na początku `setup()`. Funkcja:
-  - ustawia GPIO 2 w stan wysoki (podtrzymanie zasilania z akumulatora; przy zasilaniu z USB nie ma to wpływu),
-  - uruchamia I2C na pinach 42/41,
-  - uruchamia SPI ekranu na pinach 38/39, zanim zrobi to biblioteka Adafruit,
-  - inicjalizuje kodek ES8311: MCLK z pinu w stosunku 256x, I2S 16 bit, głośność sprzętowa 85 %
-    (`WS154_CODEC_VOLUME`), mikrofon wyłączony.
-- `es8311.cpp/.h`, `es8311_reg.h` to sterownik ES8311 firmy Espressif (Apache-2.0), skopiowany z przykładów Waveshare.
+#### Audio
+
+- `src/core/options.h`: nowa opcja `I2S_MCLK` (domyślnie -1, nieużywana).
+- `src/core/player.cpp` przekazuje `I2S_MCLK` do `setPinout()`. Biblioteka audio generuje MCLK = 256 x fs.
+- `src/boards/common/es8311.cpp/.h`, `es8311_reg.h` (wspólne dla obu płytek) to sterownik ES8311 firmy Espressif (Apache-2.0), skopiowany z przykładów Waveshare.
   W nagłówku zamieniono `driver/i2c.h` na `hal/i2c_types.h`.
 
-### Wyświetlacz ST7789 240x240
-- `src/displays/dspcore.h` dostał nową gałąź dla `DSP_ST7789_240`. Ten fork obsługiwał wcześniej tylko ST7789 320x240.
-- `src/displays/displayST7789.h` dołącza konfigurację 240x240.
-- `src/displays/conf/displayST7789_240conf.h` (nowy plik) to układ elementów ekranu 240x240. Powstał na bazie
-  `displayST7789conf.h` z forka i `displayST7789_240conf.h` z [e2002/yoradio](https://github.com/e2002/yoradio).
-- `src/displays/displayST7789.cpp`:
-  - na tej płytce kolory są domyślnie odwrócone, tak jak w `DSP_ST7789_170`, żeby barwy były poprawne;
-  - ekran jest domyślnie obrócony o 180°, zgodnie z ułożeniem w obudowie. Opcja „flip screen” w ustawieniach WWW
-    przywraca orientację 0°.
-  - Przesunięcie obrazu w pamięci ST7789 zostaje domyślne z biblioteki Adafruit. Inne ustawienie przesuwało obraz
-    o 80 px.
-- `platformio.ini`: dodano bibliotekę `adafruit/Adafruit ST7735 and ST7789 Library`.
+#### Polskie znaki, nazwy stacji, daty i tagi ID3
+
 - Polskie znaki na ekranie: `copy_glcdfont.py` (w `platformio.ini` jako `extra_scripts = pre:...`) przed każdą
   kompilacją kopiuje czcionkę 5x7 z `locale/glcdfont/PL, SK, DE, RO, S, A/glcdfont.c` do biblioteki Adafruit GFX
   w `.pio/libdeps`. `utf8Pol.cpp` zamienia ą, ę, ł itd. na znaki z tej czcionki, a zwykła czcionka GFX pokazywała
@@ -481,20 +503,13 @@ sekcjach.
   `src/core/config.cpp` sprawdzają teraz, czy tekst ze strumienia zaczyna się od nazwy z playlisty zapisanej bez
   ogonków (bez rozróżniania wielkości liter). Jeśli tak, ten początek jest zastępowany nazwą z playlisty, a reszta
   zostaje: „Radio Płońsk 93,6 FM”. Innych tekstów ze strumienia (np. opisu stacji bez ogonków) nie da się poprawić.
+- **Tagi ID3 w Windows-1250**: polskie tagi zapisane jako „ISO-8859-1” są dekodowane jako CP1250
+  (`ID3_LATIN_AS_CP1250 true` w `myoptions.h`), np. „Fabryka Małp” zamiast „Fabryka Ma³p”. Tagi UTF-8 i UTF-16 oraz
+  tytuły ze strumieni bez zmian.
+- **Data po polsku**: miesiące w dopełniaczu, np. „12 grudnia” zamiast „12 grudzień” (`locale/displayL10n_pl.h`).
 
-### Dotyk CST816
-- `src/core/options.h`: nowa stała `TS_MODEL_CST816 4`.
-- `src/core/touchscreen.cpp` ma nowy sterownik. Po resecie (pin 47) wyłącza autousypianie układu i co 20 ms
-  odczytuje rejestry 0x02–0x06 (liczba palców, X, Y). Współrzędne obracają się razem z ekranem, więc dotyk też jest
-  domyślnie obrócony o 180°. Opcja „flip touch” go przywraca.
-- `src/core/config.cpp`: dla CST816 inicjalizowane jest I2C i skan magistrali. W logu startowym widać znalezione
-  adresy, np. 0x15 i 0x18.
+#### Strona WWW
 
-### Audio
-- `src/core/options.h`: nowa opcja `I2S_MCLK` (domyślnie -1, nieużywana).
-- `src/core/player.cpp` przekazuje `I2S_MCLK` do `setPinout()`. Biblioteka audio generuje MCLK = 256 x fs.
-
-### Strona WWW
 - `data/www/style.css.gz`: na telefonie (szerokość do 480 px) lista stacji w odtwarzaczu ma stałą wysokość
   (60 % ekranu, min. 260 px), a strona przewija się w całości. Wcześniej lista dostawała tylko resztę ekranu
   i kurczyła się, nawet do jednej pozycji, gdy tytuł utworu zawijał się do kolejnej linii.
@@ -503,7 +518,6 @@ sekcjach.
 - `data/www/script.js.gz`: gdy żadna stacja w `playlist.csv` nie ma gatunku (4. kolumna), rozwijana lista gatunków
   się nie pokazuje, a opis i podpowiedź pola mówią tylko o wyszukiwaniu po nazwie. Po dopisaniu gatunków filtr
   wraca automatycznie.
-
 - `data/www/style.css.gz`: długie nazwy bez spacji (np. adres strumienia zamiast nazwy stacji) łamią się do kolejnej
   linii. Wcześniej rozpychały stronę na telefonie do ok. 800 px szerokości, przez co cała strona się
   pomniejszała, a ikony zmieniały rozmiar. Na ekranach dotykowych przyciski nie zostają podświetlone po stuknięciu.
@@ -528,7 +542,8 @@ sekcjach.
   Wcześniej lista zostawała pusta do odświeżenia strony. Lista jest pobierana ponownie tylko po zmianie trybu
   radio/SD, a nie przy każdym ponownym połączeniu.
 
-### Odtwarzacz
+#### Odtwarzacz
+
 - `src/core/player.cpp`: przy szybkim przełączaniu kilku stacji odtwarzacz łączy się tylko z ostatnią wybraną.
   Wcześniej każde polecenie zmiany stacji czekało w kolejce i radio łączyło się po kolei z każdą stacją
   (do ok. 6 s na każdą), co dawało nawet minutę ciszy.
@@ -558,8 +573,111 @@ sekcjach.
   przy zmianie strony, więc po przełączeniu radio/SD albo folderu karty pokazywał stacje radiowe lub poprzedni folder.
 - `data/www/script.js.gz`, `data/www/style.css.gz`: na liście karty SD foldery mają ikonę folderu i pogrubioną nazwę,
   a „..” ikonę strzałki. Po zmianie folderu strona sama wczytuje nową listę.
+- stacja, której serwer przyjmuje połączenie, ale nic nie wysyła, jest próbowana 3 razy, a potem zatrzymywana
+  z błędem na ekranie (`src/audioI2S/Audio.cpp`). Wcześniej biblioteka audio zerowała licznik prób przy każdym
+  ponownym połączeniu i łączyła się w nieskończoność;
+- odtwarzacz odbiera w jednym obiegu wszystkie czekające polecenia, a polecenia tła (VU, sprawdzanie karty) są
+  wysyłane bez czekania (`src/core/player.cpp`, `timekeeper.cpp`). Wcześniej przy martwym strumieniu kolejka się
+  zapychała, a zmiany stacji ze strony WWW po cichu przepadały.
 
-### Port na ESP32-S3-Touch-LCD-3.49
+#### Dotyk, log startowy, OTA w trybie SD
+
+- **Dotyk**: gest przełącza na ekran głośności albo listy tylko wtedy, gdy nie jest już włączony, a żądania dotyku
+  do ekranu nigdy nie czekają na pełną kolejkę (`src/core/touchscreen.cpp`, `Display::putRequest(..., noWait)`).
+  Wcześniej każde 20 ms przesuwania palcem przerysowywało całą stronę i mogło na kilka sekund zatrzymać radio.
+- **Log startowy**: bez błędów `Invalid IO 255` i `IO 7 is not set as GPIO` (nieużywane przyciski i `POWER_LED`
+  nie są konfigurowane, `MUTE_PIN` jest ustawiany jako wyjście przed pierwszym zapisem), bez drugiego `Wire.begin()`,
+  gdy płytka już uruchomiła I2C (`BOARD_INITS_I2C`). Log pokazuje zajętość SPIFFS i to, czy musiał zostać
+  sformatowany (`SPIFFS mount failed -> formatting`).
+- **OTA w trybie SD**: w trybie karty SD WiFi łączy się w tle, więc ArduinoOTA i mDNS startują dopiero po połączeniu
+  (`src/main.cpp`, `src/core/network.cpp`). Wcześniej pojawiał się błąd `Failed starting MDNS` i nazwa
+  `yoradio-XXXXXX.local` nie działała.
+
+#### Wgrywanie przez WiFi (OTA)
+
+Program i system plików można wgrywać bez kabla, gdy radio działa w sieci (`USE_OTA true` w `myoptions.h`):
+- **Z PlatformIO:** użyj `ws154_ota` albo `ws349_ota` (`upload_protocol = espota`). Radio dostaje IP z DHCP, więc
+  w `upload_port` jest nazwa mDNS widoczna w logu startowym (`OTA server at: yoradio-XXXXXX.local`). Wpisz tam nazwę
+  swojego radia albo podaj IP przy wywołaniu: `--upload-port 192.168.x.x`.
+  W VS Code wybierz środowisko na dolnym pasku i użyj zwykłych przycisków Upload / Upload Filesystem Image.
+  Jeśli w `myoptions.h` ustawisz `OTA_PASS`, odkomentuj `upload_flags = --auth=...`.
+- **Z przeglądarki:** strona aktualizacji radia (formularz z wyborem firmware / SPIFFS) przyjmuje
+  `.pio/build/ws154/firmware.bin` albo `.pio/build/ws349/firmware.bin` (sprawdź, czy pasuje do płytki) oraz `spiffs.bin`.
+- `src/main.cpp`: przed wgraniem systemu plików przez ArduinoOTA SPIFFS jest odmontowywany.
+
+#### Wgrywanie
+
+- `platformio.ini`: `upload_speed = 460800`. Przy wyższej prędkości wgrywanie przez natywne USB zrywało się.
+- Jeśli wgrywanie się nie udaje, wymuś tryb pobierania: odłącz USB, przytrzymaj lewy przycisk (BOOT), podłącz USB
+  i puść przycisk.
+- System plików WWW (`data/`) można też wgrać przez przeglądarkę, gdy radio działa w sieci.
+
+Polecenia dla obu płytek (pierwsze wgranie na płytkę musi być przez USB):
+
+```bash
+~/.platformio/penv/bin/pio run -e ws154 -t upload        # 1.54: program przez USB
+~/.platformio/penv/bin/pio run -e ws154 -t uploadfs      # 1.54: pliki WWW (SPIFFS) przez USB
+~/.platformio/penv/bin/pio run -e ws349 -t upload        # 3.49: program przez USB
+~/.platformio/penv/bin/pio run -e ws349 -t uploadfs      # 3.49: pliki WWW (SPIFFS) przez USB
+~/.platformio/penv/bin/pio run -e ws349_ota -t upload    # 3.49 przez WiFi (nazwa mDNS z platformio.ini)
+~/.platformio/penv/bin/pio run -e ws349_ota -t upload --upload-port 192.168.x.x   # przez WiFi po IP
+~/.platformio/penv/bin/pio device monitor -e ws349       # log przez USB-C
+```
+
+> **Uwaga:** jeśli po `uploadfs` brakuje strony WWW, sprawdź w logu startowym linię `SPIFFS mounted (used/total bytes)`.
+> Pliki strony WWW można też wgrać przez przeglądarkę: wejdź na `http://<IP-radia>/` i wskaż pliki z `data/www/`
+> oraz `data/data/playlist.csv`.
+
+### B. Tylko ESP32-S3-Touch-LCD-1.54
+
+#### Piny (`src/boards/ws_s3_lcd154/board_config.h`)
+
+- Ustawiono płytkę, wyświetlacz `DSP_ST7789_240` (zamiast OLED `DSP_SSD1322`) oraz piny ekranu, dotyku i I2S
+  z tabeli powyżej.
+- Dodano `I2S_MCLK 8`, bo kodek ES8311 potrzebuje zegara MCLK z ESP32.
+- `MUTE_PIN 7` / `MUTE_VAL LOW` włącza wzmacniacz podczas odtwarzania i wyłącza go po zatrzymaniu.
+- Przyciski ułożone zgodnie z obudową: `BTN_LEFT 0`, `BTN_CENTER 5`, `BTN_RIGHT 4`.
+- Włączono kartę microSD: `SDC_CS 14` i `SD_SDMMC_PINS 16, 15, 17, 18, 13, 14` (CLK, CMD, D0, D1, D2, D3, według
+  przykładu `07_sd_card_test` Waveshare). Slot jest podłączony pod natywny interfejs SDMMC, więc karta działa przez
+  bibliotekę SD_MMC w trybie 4-bitowym. Jeśli w nim nie ruszy, program próbuje trybu 1-bitowego. `SDC_CS` służy tu tylko do
+  włączenia obsługi karty. Pierwsza wersja używała trybu SPI (`SD_SPIPINS`), ale karta inicjowała się z błędami
+  (`APP_OP_COND failed`, `f_mount failed`), a radio wieszało się po przełączeniu na kartę. Ponieważ radio pamięta
+  wybrany tryb, wieszało się potem przy każdym starcie, dopóki nie wyjęto karty.
+
+#### Inicjalizacja płytki: `src/boards/ws_s3_lcd154/`
+
+- `ws_s3_lcd154.cpp` implementuje `yoradio_on_setup()`, wywoływane na początku `setup()`. Funkcja:
+  - ustawia GPIO 2 w stan wysoki (podtrzymanie zasilania z akumulatora; przy zasilaniu z USB nie ma to wpływu),
+  - uruchamia I2C na pinach 42/41,
+  - uruchamia SPI ekranu na pinach 38/39, zanim zrobi to biblioteka Adafruit,
+  - inicjalizuje kodek ES8311: MCLK z pinu w stosunku 256x, I2S 16 bit, głośność sprzętowa 85 %
+    (`WS154_CODEC_VOLUME`), mikrofon wyłączony.
+
+#### Wyświetlacz ST7789 240x240
+
+- `src/displays/dspcore.h` dostał nową gałąź dla `DSP_ST7789_240`. Ten fork obsługiwał wcześniej tylko ST7789 320x240.
+- `src/displays/displayST7789.h` dołącza konfigurację 240x240.
+- `src/displays/conf/displayST7789_240conf.h` (nowy plik) to układ elementów ekranu 240x240. Powstał na bazie
+  `displayST7789conf.h` z forka i `displayST7789_240conf.h` z [e2002/yoradio](https://github.com/e2002/yoradio).
+- `src/displays/displayST7789.cpp`:
+  - na tej płytce kolory są domyślnie odwrócone, tak jak w `DSP_ST7789_170`, żeby barwy były poprawne;
+  - ekran jest domyślnie obrócony o 180°, zgodnie z ułożeniem w obudowie. Opcja „flip screen” w ustawieniach WWW
+    przywraca orientację 0°.
+  - Przesunięcie obrazu w pamięci ST7789 zostaje domyślne z biblioteki Adafruit. Inne ustawienie przesuwało obraz
+    o 80 px.
+- `platformio.ini`: dodano bibliotekę `adafruit/Adafruit ST7735 and ST7789 Library`.
+
+#### Dotyk CST816
+
+- `src/core/options.h`: nowa stała `TS_MODEL_CST816 4`.
+- `src/core/touchscreen.cpp` ma nowy sterownik. Po resecie (pin 47) wyłącza autousypianie układu i co 20 ms
+  odczytuje rejestry 0x02–0x06 (liczba palców, X, Y). Współrzędne obracają się razem z ekranem, więc dotyk też jest
+  domyślnie obrócony o 180°. Opcja „flip touch” go przywraca.
+- `src/core/config.cpp`: dla CST816 inicjalizowane jest I2C i skan magistrali. W logu startowym widać znalezione
+  adresy, np. 0x15 i 0x18.
+
+### C. Tylko ESP32-S3-Touch-LCD-3.49
+
 - **Inicjalizacja płytki** (`src/boards/ws_s3_lcd349/`): `yoradio_on_setup()` gasi podświetlenie, uruchamia I2C na
   47/48, ustawia ekspander TCA9554 (najpierw wyjścia: SYS_EN = 1 podtrzymuje zasilanie z akumulatora, NS_MODE = 1
   włącza wzmacniacz głośnika, LCD_RST = 1, BL_EN = 0, potem kierunki pinów) i inicjalizuje kodek ES8311 tak samo jak
@@ -586,62 +704,6 @@ sekcjach.
   Gesty takie same jak na 1.54 (zob. „Obsługa przycisków”). Opcja „flip touch” obraca go o 180°.
   Stuknięcie w prawy dolny róg (ikona radio/SD obok WiFi) przełącza tryb, jak na 1.54.
 - **Przyciski**: dwa przyciski z własnym układem funkcji (`BTN_NAV_2KEYS`), zob. „Obsługa przycisków”.
-
-### Zmiany wspólne dla obu płytek
-- **Odtwarzacz**:
-  - stacja, której serwer przyjmuje połączenie, ale nic nie wysyła, jest próbowana 3 razy, a potem zatrzymywana
-    z błędem na ekranie (`src/audioI2S/Audio.cpp`). Wcześniej biblioteka audio zerowała licznik prób przy każdym
-    ponownym połączeniu i łączyła się w nieskończoność;
-  - odtwarzacz odbiera w jednym obiegu wszystkie czekające polecenia, a polecenia tła (VU, sprawdzanie karty) są
-    wysyłane bez czekania (`src/core/player.cpp`, `timekeeper.cpp`). Wcześniej przy martwym strumieniu kolejka się
-    zapychała, a zmiany stacji ze strony WWW po cichu przepadały.
-- **Tagi ID3 w Windows-1250**: polskie tagi zapisane jako „ISO-8859-1” są dekodowane jako CP1250
-  (`ID3_LATIN_AS_CP1250 true` w `myoptions.h`), np. „Fabryka Małp” zamiast „Fabryka Ma³p”. Tagi UTF-8 i UTF-16 oraz
-  tytuły ze strumieni bez zmian.
-- **Data po polsku**: miesiące w dopełniaczu, np. „12 grudnia” zamiast „12 grudzień” (`locale/displayL10n_pl.h`).
-- **Dotyk**: gest przełącza na ekran głośności albo listy tylko wtedy, gdy nie jest już włączony, a żądania dotyku
-  do ekranu nigdy nie czekają na pełną kolejkę (`src/core/touchscreen.cpp`, `Display::putRequest(..., noWait)`).
-  Wcześniej każde 20 ms przesuwania palcem przerysowywało całą stronę i mogło na kilka sekund zatrzymać radio.
-- **Log startowy**: bez błędów `Invalid IO 255` i `IO 7 is not set as GPIO` (nieużywane przyciski i `POWER_LED`
-  nie są konfigurowane, `MUTE_PIN` jest ustawiany jako wyjście przed pierwszym zapisem), bez drugiego `Wire.begin()`,
-  gdy płytka już uruchomiła I2C (`BOARD_INITS_I2C`). Log pokazuje zajętość SPIFFS i to, czy musiał zostać
-  sformatowany (`SPIFFS mount failed -> formatting`).
-- **OTA w trybie SD**: w trybie karty SD WiFi łączy się w tle, więc ArduinoOTA i mDNS startują dopiero po połączeniu
-  (`src/main.cpp`, `src/core/network.cpp`). Wcześniej pojawiał się błąd `Failed starting MDNS` i nazwa
-  `yoradio-XXXXXX.local` nie działała.
-
-### Wgrywanie przez WiFi (OTA)
-Program i system plików można wgrywać bez kabla, gdy radio działa w sieci (`USE_OTA true` w `myoptions.h`):
-- **Z PlatformIO:** użyj `ws154_ota` albo `ws349_ota` (`upload_protocol = espota`). Radio dostaje IP z DHCP, więc
-  w `upload_port` jest nazwa mDNS widoczna w logu startowym (`OTA server at: yoradio-XXXXXX.local`). Wpisz tam nazwę
-  swojego radia albo podaj IP przy wywołaniu: `--upload-port 192.168.x.x`.
-  W VS Code wybierz środowisko na dolnym pasku i użyj zwykłych przycisków Upload / Upload Filesystem Image.
-  Jeśli w `myoptions.h` ustawisz `OTA_PASS`, odkomentuj `upload_flags = --auth=...`.
-- **Z przeglądarki:** strona aktualizacji radia (formularz z wyborem firmware / SPIFFS) przyjmuje
-  `.pio/build/ws154/firmware.bin` albo `.pio/build/ws349/firmware.bin` (sprawdź, czy pasuje do płytki) oraz `spiffs.bin`.
-- `src/main.cpp`: przed wgraniem systemu plików przez ArduinoOTA SPIFFS jest odmontowywany.
-
-### Wgrywanie
-- `platformio.ini`: `upload_speed = 460800`. Przy wyższej prędkości wgrywanie przez natywne USB zrywało się.
-- Jeśli wgrywanie się nie udaje, wymuś tryb pobierania: odłącz USB, przytrzymaj lewy przycisk (BOOT), podłącz USB
-  i puść przycisk.
-- System plików WWW (`data/`) można też wgrać przez przeglądarkę, gdy radio działa w sieci.
-
-Polecenia dla obu płytek (pierwsze wgranie na płytkę musi być przez USB):
-
-```bash
-~/.platformio/penv/bin/pio run -e ws154 -t upload        # 1.54: program przez USB
-~/.platformio/penv/bin/pio run -e ws154 -t uploadfs      # 1.54: pliki WWW (SPIFFS) przez USB
-~/.platformio/penv/bin/pio run -e ws349 -t upload        # 3.49: program przez USB
-~/.platformio/penv/bin/pio run -e ws349 -t uploadfs      # 3.49: pliki WWW (SPIFFS) przez USB
-~/.platformio/penv/bin/pio run -e ws349_ota -t upload    # 3.49 przez WiFi (nazwa mDNS z platformio.ini)
-~/.platformio/penv/bin/pio run -e ws349_ota -t upload --upload-port 192.168.x.x   # przez WiFi po IP
-~/.platformio/penv/bin/pio device monitor -e ws349       # log przez USB-C
-```
-
-> **Uwaga:** jeśli po `uploadfs` brakuje strony WWW, sprawdź w logu startowym linię `SPIFFS mounted (used/total bytes)`.
-> Pliki strony WWW można też wgrać przez przeglądarkę: wejdź na `http://<IP-radia>/` i wskaż pliki z `data/www/`
-> oraz `data/data/playlist.csv`.
 
 ## Obsługa przycisków
 
