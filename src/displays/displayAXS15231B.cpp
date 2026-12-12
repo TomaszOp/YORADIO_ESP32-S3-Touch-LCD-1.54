@@ -11,7 +11,9 @@
 static uint32_t axs_lastFlush = 0;
 
 static void axs_backlight(bool on) {
-    digitalWrite(WS349_BL_PIN, on ? LOW : HIGH); // V2: aktywne niskim
+#    if BRIGHTNESS_PIN == 255
+    digitalWrite(WS349_BL_PIN, on ? LOW : HIGH); // V2: aktywne niskim; przy BRIGHTNESS_PIN jasność ustawia PWM (config)
+#    endif
     ws349_exioWrite(WS349_EXIO_BL_EN, on);
 }
 

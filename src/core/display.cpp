@@ -4,6 +4,7 @@
 #include "time.h"
 #include "config.h"
 #include "display.h"
+#include "backlightpwm.h"
 #include "presets.h"
 #include "player.h"
 #include "network.h"
@@ -750,7 +751,7 @@ void Display::setBrightnessPercent(uint8_t percent) {
     dsp.ssd1322_setContrast(contrast);
     #else
         #if (BRIGHTNESS_PIN != 255)
-    analogWrite(BRIGHTNESS_PIN, map(percent, 0, 100, 0, 255));
+    setBacklightPWM(map(percent, 0, 100, 0, 255));
         #endif
     #endif
 }

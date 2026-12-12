@@ -2,6 +2,7 @@
 #include "options.h"
 #include <Wire.h>
 #include "config.h"
+#include "backlightpwm.h"
 #include "display.h"
 #include "../SSD1322/SSD1322.h"
 #include "player.h"
@@ -1312,19 +1313,19 @@ void Config::setDspOn(bool dspon, bool saveval) {
 #endif
     if (!dspon) {
 #if BRIGHTNESS_PIN != 255
-        analogWrite(BRIGHTNESS_PIN, 0);
+        setBacklightPWM(0);
 #endif
         display.deepsleep();
     } else {
         display.wakeup();
 #if BRIGHTNESS_PIN != 255
-        analogWrite(BRIGHTNESS_PIN, map(store.brightness, 0, 100, 0, 255));
+        setBacklightPWM(map(store.brightness, 0, 100, 0, 255));
 #endif
     }
 }
 
 void Config::doSleep() {
-    if (BRIGHTNESS_PIN != 255) { analogWrite(BRIGHTNESS_PIN, 0); }
+    setBacklightPWM(0);
     display.deepsleep();
 #ifdef USE_NEXTION
     nextion.sleep();

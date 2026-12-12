@@ -25,8 +25,10 @@
 #define WS349_LCD_D1   12
 #define WS349_LCD_D2   13
 #define WS349_LCD_D3   14
-/* BRIGHTNESS_PIN nie jest zdefiniowany: podświetlenie GPIO42 jest aktywne niskim, regulacja jasności w kolejnym kroku.
-   Na razie initDisplay() włącza podświetlenie na stałe (GPIO42 = 0, BL_EN = 1). */
+/* Podświetlenie: PWM na GPIO42, aktywne niskim (V2) + włącznik BL_EN na TCA9554 P1.
+   BL_EN włącza dopiero initDisplay() po pierwszej ramce, więc PWM ustawiony wcześniej przez config nie pokaże śmieci. */
+#define BRIGHTNESS_PIN      42
+#define BRIGHTNESS_INVERTED true
 
 /*----- Dotyk AXS15231B (I2C 17/18) – krok 2, TS_MODEL nie jest zdefiniowany -----*/
 

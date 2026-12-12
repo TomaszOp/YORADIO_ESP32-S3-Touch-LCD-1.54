@@ -314,6 +314,9 @@ STORE YOUR SETTINGS IN THE *** myoptions.h *** FILE.
 #ifndef BRIGHTNESS_PIN
   #define BRIGHTNESS_PIN 255   // BRIGHTNESS Pin
 #endif
+#ifndef BRIGHTNESS_INVERTED
+  #define BRIGHTNESS_INVERTED false  // true: podświetlenie aktywne niskim (PWM odwrócony), patrz backlightpwm.h
+#endif
 #ifndef PLAYER_FORCE_MONO
   #define PLAYER_FORCE_MONO      false  // mono option - false stereo, true mono
 #endif
