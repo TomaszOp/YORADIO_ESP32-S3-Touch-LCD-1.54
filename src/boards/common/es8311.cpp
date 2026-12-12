@@ -1,5 +1,5 @@
 #include "../../core/options.h"
-#ifdef BOARD_WS_S3_TOUCH_LCD_154
+#ifdef USE_ES8311 // kodek ES8311: płytki Waveshare 1.54 i 3.49 (board_config.h)
 /*
  * SPDX-FileCopyrightText: 2015-2022 Espressif Systems (Shanghai) CO LTD
  *
@@ -488,4 +488,4 @@ es8311_handle_t es8311_create(const i2c_port_t port, const uint16_t dev_addr)
     return (es8311_handle_t) sensor;
 }
 
-#endif // BOARD_WS_S3_TOUCH_LCD_154
+#endif // USE_ES8311

@@ -61,8 +61,10 @@ void Config::init() {
     sdResumePos = 0;
     /*----- I2C init -----*/
 #if (RTC_MODULE == DS3231) || (TS_MODEL == TS_MODEL_FT6X36) || (TS_MODEL == TS_MODEL_GT911) || (TS_MODEL == TS_MODEL_CST816)
+#    ifndef BOARD_INITS_I2C // płytka uruchomiła już I2C w yoradio_on_setup() (np. dla kodeka)
     Wire.begin(TS_SDA, TS_SCL);
     Wire.setClock(400000);
+#    endif
     Serial.println("Scanning I2S...");
     for (uint8_t addr = 1; addr < 127; addr++) {
         Wire.beginTransmission(addr);
@@ -128,11 +130,15 @@ void Config::init() {
 #endif
     // DLNA modplus
     _initHW();
-    if (!SPIFFS.begin(true)) {
-        Serial.println("##[ERROR]#\tSPIFFS Mount Failed");
-        return;
+    // Najpierw montowanie bez formatowania, żeby w logu było widać, gdy obraz z uploadfs nie da się zamontować
+    if (!SPIFFS.begin(false)) {
+        Serial.println("##[ERROR]#\tSPIFFS mount failed -> formatting");
+        if (!SPIFFS.begin(true)) {
+            Serial.println("##[ERROR]#\tSPIFFS Mount Failed");
+            return;
+        }
     }
-    BOOTLOG("SPIFFS mounted");
+    BOOTLOG("SPIFFS mounted (%u/%u bytes used)", (unsigned)SPIFFS.usedBytes(), (unsigned)SPIFFS.totalBytes());
     emptyFS = _isFSempty();
     if (emptyFS) { BOOTLOG("SPIFFS is empty!"); }
     ssidsCount = 0;

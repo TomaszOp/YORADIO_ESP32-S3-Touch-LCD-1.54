@@ -126,8 +126,10 @@ void setup() {
     clock_tts_setup(); // Módosítás: plussz sor. "clock_tts"
 #endif
     Audio::audio_info_callback = my_audio_info; // "audio_change" audiohandlers.h ban kezelve.
-    pinMode(POWER_LED, OUTPUT);
-    if (POWER_LED != 255) { digitalWrite(POWER_LED, HIGH); }
+    if (POWER_LED != 255) {
+        pinMode(POWER_LED, OUTPUT);
+        digitalWrite(POWER_LED, HIGH);
+    }
     pm.on_end_setup();
 }
 

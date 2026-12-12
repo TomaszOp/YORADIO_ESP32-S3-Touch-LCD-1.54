@@ -10,7 +10,7 @@
 #    include <Arduino.h>
 #    include <SPI.h>
 #    include <Wire.h>
-#    include "es8311.h"
+#    include "../common/es8311.h"
 
 #    ifndef WS154_PWR_HOLD_PIN
 #        define WS154_PWR_HOLD_PIN 2

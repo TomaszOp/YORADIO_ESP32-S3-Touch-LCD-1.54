@@ -38,55 +38,18 @@ Supported languages: HU, PL, NL, GR, DE (UA Local/namedays/namedays_UA.h is not 
 // #define HTTP_USER ""               /* HTTP basic authentication username */
 // #define HTTP_PASS ""               /* HTTP basic authentication password */
 
-/*----- PŁYTKA: Waveshare ESP32-S3-Touch-LCD-1.54 (SKU 33868) -----*/
-/* Inicjalizacja płytki (zasilanie GPIO2, I2C, SPI ekranu, kodek ES8311): src/boards/ws_s3_lcd154 */
-#define BOARD_WS_S3_TOUCH_LCD_154
-
-/*----- LCD DISPLAY -----*/
-//#define DSP_MODEL DSP_ILI9488
-// #define DSP_MODEL DSP_ILI9341
-// #define DSP_MODEL DSP_ST7796
-#define DSP_MODEL DSP_ST7789_240   /* ST7789 240x240 1.54' */
-
-/*----- OLED DISPLAY -----*/
-// #define DSP_MODEL      DSP_SSD1322
-
-/*----- DISPLAY PIN SETS (Waveshare 1.54) -----*/
-#define TFT_SCK        38
-#define TFT_MOSI       39
-#define TFT_DC         45
-#define TFT_CS         21
-#define TFT_RST        40
-#define BRIGHTNESS_PIN 46
-
-/*----- Touch I2C: CST816 (Waveshare 1.54) -----*/
-#define TS_MODEL TS_MODEL_CST816
-#define TS_SDA      42
-#define TS_SCL      41
-#define TS_INT      48
-#define TS_RST      47
-
-/*----- Touch corrections -----*/
-// #define X_TOUCH_MIRRORING
-// #define Y_TOUCH_MIRRORING
+/*----- PŁYTKA -----*/
+/* Płytkę wybiera środowisko w platformio.ini (flaga -DBOARD_...). Piny, ekran, dotyk, kodek, przyciski i karta SD
+   danej płytki są w src/boards/<płytka>/board_config.h – tutaj zostają tylko ustawienia wspólne. */
+#if defined(BOARD_WS_S3_TOUCH_LCD_154)
+    #include "src/boards/ws_s3_lcd154/board_config.h"
+#else
+    #error "Nie wybrano płytki: zbuduj środowisko ws154 (lub ws154_ota) z platformio.ini"
+#endif
 
 /*----- NEXTION DISPLAY serial port -----*/
 // #define NEXTION_RX			15
 // #define NEXTION_TX			16
-
-/*----- Kodek ES8311 (Waveshare 1.54), MCLK z ESP32 -----*/
-#define I2S_DOUT 12
-#define I2S_BCLK 9
-#define I2S_LRC  10
-#define I2S_MCLK 8
-/* Wzmacniacz (PA_CTRL) GPIO7: włączony podczas odtwarzania, wyłączony po zatrzymaniu */
-#define MUTE_PIN 7
-#define MUTE_VAL LOW
-
-/*----- Przyciski na obudowie: lewy=GPIO0 (BOOT), środkowy=GPIO5 (PWR), prawy=GPIO4 -----*/
-#define BTN_LEFT   0
-#define BTN_CENTER 5
-#define BTN_RIGHT  4
 
 /*----- ENCODER 1 ------*/
 // #define ENC_BTNR 41 // S2
@@ -109,14 +72,6 @@ Supported languages: HU, PL, NL, GR, DE (UA Local/namedays/namedays_UA.h is not 
 /*----- Alvásból ébresztéshez a GPIO 2 -őt kell használni, mert a GPIO 38 nem RTC pin. A PCB-n át kell kötni! -----*/
 /*----- To wake from sleep, you must use GPIO 2, because GPIO 38 is not an RTC pin. It must be connected via the PCB! -----*/
 // #define IR_PIN 2  //38
-
-/*----- SD CARD -----*/
-/* Waveshare ESP32-S3-Touch-LCD-1.54: slot podłączony pod natywny SDMMC, obsługiwany biblioteką SD_MMC.
-   W trybie SPI karta nie inicjowała się poprawnie (APP_OP_COND failed) i radio wieszało się przy indeksowaniu.
-   SDC_CS (= D3) służy tu tylko do włączenia obsługi karty (USE_SD). */
-#define SDC_CS         14
-#define SD_SDMMC_PINS  16, 15, 17, 18, 13, 14  /* CLK, CMD, D0, D1, D2, D3 */
-// #define SDSPISPEED 4000000 /* 4MHz - Slower speed to prevent display flicker on shared SPI bus */
 
 /*----- Színes kijelzőn szürkeárnyalatos képet jelenít meg. -----*/
 /*----- The color display displays a grayscale image -----*/

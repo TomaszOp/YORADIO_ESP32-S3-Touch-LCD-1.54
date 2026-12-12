@@ -42,14 +42,14 @@ void Player::init() {
   _resumeFilePos = 0;
   _hasError = false;
   playerQueue = xQueueCreate(5, sizeof(playerRequestParams_t));
+  if (MUTE_PIN != 255) {
+    pinMode(MUTE_PIN, OUTPUT);  // przed setOutputPins(), które od razu zapisuje MUTE_PIN
+  }
   setOutputPins(false);
   delay(50);
 #ifdef MQTT_ROOT_TOPIC
   memset(burl, 0, MQTT_BURL_SIZE);
 #endif
-  if (MUTE_PIN != 255) {
-    pinMode(MUTE_PIN, OUTPUT);
-  }
 #if I2S_DOUT != 255
   #if !I2S_INTERNAL
   setPinout(I2S_BCLK, I2S_LRC, I2S_DOUT, I2S_MCLK);

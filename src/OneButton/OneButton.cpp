@@ -48,7 +48,9 @@ OneButton::OneButton(const int pin, const boolean activeLow, const bool pullupAc
     _buttonPressed = HIGH;
   } // if
 
-  if (pullupActive) {
+  if (pin < 0 || pin == 255) {
+    // unused button (pin 255 in yoRadio config) - no GPIO to configure
+  } else if (pullupActive) {
     // use the given pin as input and activate internal PULLUP resistor.
     pinMode(pin, INPUT_PULLUP);
   } else {
