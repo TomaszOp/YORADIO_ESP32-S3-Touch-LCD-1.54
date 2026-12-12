@@ -124,6 +124,10 @@ bool MyNetwork::wifiBegin(bool silent) {
     return false;
 }
 
+#if USE_OTA
+void setupOTA(); // main.cpp
+#endif
+
 void searchWiFi(void* pvParameters) {
     if (!network.wifiBegin(true)) {
         delay(10000);
@@ -133,6 +137,9 @@ void searchWiFi(void* pvParameters) {
         netserver.begin(true);
         telnet.begin(true);
         network.setWifiParams();
+#if USE_OTA
+        setupOTA(); // tryb SD: OTA i mDNS dopiero po połączeniu z WiFi
+#endif
         display.putRequest(NEWIP, 0);
 #ifdef MQTT_ROOT_TOPIC
         mqttInit();

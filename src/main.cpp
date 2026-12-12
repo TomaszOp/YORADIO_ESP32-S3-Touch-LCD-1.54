@@ -117,7 +117,9 @@ void setup() {
     display.putRequest(DSP_START);
     while (!display.ready()) delay(10);
 #if USE_OTA
-    setupOTA();
+    // W trybie SD WiFi łączy się w tle (network.cpp, searchWiFi) – wtedy OTA (z mDNS) startuje dopiero po połączeniu,
+    // inaczej MDNS.begin() kończył się błędem "Failed starting MDNS" i nazwa yoradio-XXXXXX.local nie działała
+    if (network.status == CONNECTED) setupOTA();
 #endif
     if (config.getMode() == PM_SDCARD) player.initHeaders(config.station.url);
     player.lockOutput = false;
