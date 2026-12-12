@@ -28,6 +28,9 @@ class DspCore : public yoDisplay {
         drawBitmap((width() - LOGO_WIDTH) / 2, top, logo, LOGO_WIDTH, LOGO_HEIGHT, 1);
         display();
     }
+#elif defined(DSP_FB_FLUSH)
+    void loop(bool force = false); // ramka w pamięci: wysyłka na ekran
+    inline void drawLogo(uint16_t top) { drawRGBBitmap((width() - LOGO_WIDTH) / 2, top, logo, LOGO_WIDTH, LOGO_HEIGHT); }
 #else
     inline void loop(bool force = false) {}
     inline void drawLogo(uint16_t top) { drawRGBBitmap((width() - LOGO_WIDTH) / 2, top, logo, LOGO_WIDTH, LOGO_HEIGHT); }

@@ -31,6 +31,12 @@
   #define PSFBUFFER
   #include "displayILI9488.h"
 
+#elif DSP_MODEL==DSP_AXS15231B_640  // 640x172 3.49' QSPI, ramka w PSRAM (Waveshare ESP32-S3-Touch-LCD-3.49)
+  #define TIME_SIZE           70
+  #define PSFBUFFER
+  #define DSP_FB_FLUSH        // DspCore::loop() wysyła ramkę na ekran
+  #include "displayAXS15231B.h"
+
 #elif DSP_MODEL==DSP_SSD1322        
   #define TIME_SIZE           35
   #define DSP_OLED

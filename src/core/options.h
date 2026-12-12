@@ -49,6 +49,7 @@ STORE YOUR SETTINGS IN THE *** myoptions.h *** FILE.
 #define DSP_2002        26    // 20x2           https://aliexpress.com/item/32812259852.html
 #define DSP_2002I2C     27    // 20x2           https://aliexpress.com/item/32812259852.html
 #define DSP_ST7789_170  28    // 320x170  1.9'  https://aliexpress.com/item/1005008723378017.html
+#define DSP_AXS15231B_640 29  // 640x172 3.49' QSPI (Waveshare ESP32-S3-Touch-LCD-3.49)
 
 #ifndef DSP_MODEL
   #define DSP_MODEL  DSP_DUMMY

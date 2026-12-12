@@ -16,9 +16,17 @@
 #define BOARD_INITS_I2C
 
 /*----- LCD DISPLAY -----*/
-/* Etap 1a: radio bez ekranu. Sterownik AXS15231B (QSPI 640x172) w kroku 1b. */
-#define DSP_MODEL DSP_DUMMY
-/* BRIGHTNESS_PIN nie jest zdefiniowany: podświetlenie GPIO42 jest aktywne niskim, obsługa w kroku 1c */
+/* AXS15231B 172x640 (pracuje poziomo 640x172), QSPI bez linii DC, reset przez TCA9554 P5.
+   Sterownik: src/displays/axs15231b/, ramka w PSRAM wysyłana w DspCore::loop() */
+#define DSP_MODEL DSP_AXS15231B_640
+#define WS349_LCD_CS   9
+#define WS349_LCD_CLK  10
+#define WS349_LCD_D0   11
+#define WS349_LCD_D1   12
+#define WS349_LCD_D2   13
+#define WS349_LCD_D3   14
+/* BRIGHTNESS_PIN nie jest zdefiniowany: podświetlenie GPIO42 jest aktywne niskim, regulacja jasności w kolejnym kroku.
+   Na razie initDisplay() włącza podświetlenie na stałe (GPIO42 = 0, BL_EN = 1). */
 
 /*----- Dotyk AXS15231B (I2C 17/18) – krok 2, TS_MODEL nie jest zdefiniowany -----*/
 
