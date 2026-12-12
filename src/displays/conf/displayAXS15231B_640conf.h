@@ -67,9 +67,13 @@ const ProgressConfig bootPrgConf  PROGMEM = { 90, 10, 4 };
 const BitrateConfig fullbitrateConf PROGMEM = {{ DSP_WIDTH-320, 80, 2, WA_RIGHT }, 60 };
 
 /* BANDS  */  /* { onebandwidth, onebandheight, bandsHspace, bandsVspace, numofbands, fadespeed } */
-const VUBandsConfig bandsConf     PROGMEM = { 170, 6, 4, 2, 34, 6 };
+/* VU pod imieninami, w lewej kolumnie: dwa paski 7 px + 2 px odstępu (y 121..137), etykiety L/R od x 2 (y 117..140).
+   Prawy koniec x 248: najdłuższa data ("niedziela - 30 października 2026", 384 px) zaczyna się od x 252. */
+const VUBandsConfig bandsConf     PROGMEM = { 220, 7, 2, 2, 22, 6 };
 /* WIDGETS  */                           /* { left, top, fontsize, align } */
-const WidgetConfig vuConf         PROGMEM = { 4, 88, 1, WA_CENTER };   // VU (domyślnie wyłączony) – w miejscu imienin
+const WidgetConfig vuConf         PROGMEM = { 28, 121, 1, WA_CENTER };
+#define VU_CLEAR_WIDTH        250 // widgets.cpp: czyszczenie VU tylko lewej kolumny (bez daty i zegara)
+#define DATE_CLEAR_OWN_WIDTH      // widgets.cpp: data czyści tylko swój obszar, nie cały wiersz (VU po lewej)
 
 /* STRINGS  */
 const char         numtxtFmt[]    PROGMEM = "%d";

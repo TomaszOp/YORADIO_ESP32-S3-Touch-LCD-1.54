@@ -702,7 +702,10 @@ void VuWidget::loop() {
 
 void VuWidget::_clear() {
     #ifndef DSP_OLED
-    dsp.fillRect(0, _config.top - 4, 479, 24, _bgcolor);
+        #ifndef VU_CLEAR_WIDTH
+            #define VU_CLEAR_WIDTH 479 // szerokość czyszczenia VU (od x 0, z etykietami L/R); układ ekranu może ją zmniejszyć
+        #endif
+    dsp.fillRect(0, _config.top - 4, VU_CLEAR_WIDTH, 24, _bgcolor);
     _labelsDrawn = false; // L és R meg keljen rajzolni. Módosítás.
     // Serial.println("widget.cpp -> VuWidget::_clear()");
     #else
@@ -1065,9 +1068,19 @@ void ClockWidget::_printClock(bool force) {
                     memcpy_P(&_dateConf, &dateConf, sizeof(WidgetConfig));
                     // Sor törlése teljes szélességben
                     int lineHeight = _dateheight * 8;                                                 // kb. 8 pixel per TextSize
+        #ifdef DATE_CLEAR_OWN_WIDTH
+                    // Czyszczenie tylko obszaru daty (szerszy z tekstów: poprzedni/nowy) – lewa część wiersza bywa zajęta (np. VU)
+                    strlcpy(_datebuf, utf8To(_tmp, false), sizeof(_datebuf));
+                    uint16_t        _datewidth = strlen(_datebuf) * CHARWIDTH * _dateheight;
+                    static uint16_t _oldDateWidth = 0;
+                    uint16_t        clearWidth = max(_oldDateWidth, _datewidth) + _dateConf.left;
+                    dsp.fillRect(dsp.width() - clearWidth, _dateConf.top, clearWidth, lineHeight, config.theme.background);
+                    _oldDateWidth = _datewidth;
+        #else
                     dsp.fillRect(0, _dateConf.top, dsp.width(), lineHeight, config.theme.background); // szürke 0x8410
                     strlcpy(_datebuf, utf8To(_tmp, false), sizeof(_datebuf));
                     uint16_t _datewidth = strlen(_datebuf) * CHARWIDTH * _dateheight;
+        #endif
                     dsp.setFont();
                     dsp.setTextSize(_dateheight);
                     uint16_t _dateleft = dsp.width() - _datewidth - _dateConf.left;
