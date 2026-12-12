@@ -43,8 +43,10 @@ Supported languages: HU, PL, NL, GR, DE (UA Local/namedays/namedays_UA.h is not 
    danej płytki są w src/boards/<płytka>/board_config.h – tutaj zostają tylko ustawienia wspólne. */
 #if defined(BOARD_WS_S3_TOUCH_LCD_154)
     #include "src/boards/ws_s3_lcd154/board_config.h"
+#elif defined(BOARD_WS_S3_TOUCH_LCD_349)
+    #include "src/boards/ws_s3_lcd349/board_config.h"
 #else
-    #error "Nie wybrano płytki: zbuduj środowisko ws154 (lub ws154_ota) z platformio.ini"
+    #error "Nie wybrano płytki: zbuduj środowisko ws154 lub ws349 (albo ich wersje _ota) z platformio.ini"
 #endif
 
 /*----- NEXTION DISPLAY serial port -----*/

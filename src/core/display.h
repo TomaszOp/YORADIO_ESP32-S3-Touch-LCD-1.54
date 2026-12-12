@@ -103,6 +103,7 @@ class Display {
     void flip(){}
     void invert(){}
     void setContrast(){}
+    void setBrightnessPercent(uint8_t){} // bez ekranu (DSP_DUMMY) nie ma podświetlenia
     bool deepsleep(){return true;}
     void wakeup(){}
     void printPLitem(uint8_t pos, const char* item){}

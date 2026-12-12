@@ -448,6 +448,7 @@ void Player::prev() {
     // WEB + DLNA: always sequential wrap
     if (lastStation <= 1) config.lastStation(config.playlistLength());
     else config.lastStation(lastStation - 1);
+#ifdef USE_SD // bez karty SD (np. 3.49 etap 1) Config nie ma pól trybu SD
   } else {
     // SD: tylko pliki folderu odtwarzania (bez "..", podfolderów), po pierwszym ostatni.
     // Przeglądanie innych folderów nie ma na to wpływu.
@@ -459,6 +460,7 @@ void Player::prev() {
     } else {
       config.lastStation(random(first, len + 1));
     }
+#endif
   }
   config.stopedSdStationId = -1;  // Reseteli a seek hez mentett SD fájl sorszámát.
   sendCommand({PR_PLAY, config.lastStation()});
@@ -470,6 +472,7 @@ void Player::next() {
     // WEB + DLNA: always sequential wrap
     if (lastStation >= config.playlistLength()) config.lastStation(1);
     else config.lastStation(lastStation + 1);
+#ifdef USE_SD // bez karty SD (np. 3.49 etap 1) Config nie ma pól trybu SD
   } else {
     // SD: tylko pliki folderu odtwarzania, po ostatnim od początku folderu
     uint16_t first = config.sdPlayFirst, len = config.sdPlayLength();
@@ -480,6 +483,7 @@ void Player::next() {
     } else {
       config.lastStation(random(first, len + 1));
     }
+#endif
   }
   config.stopedSdStationId = -1;  // Reseteli a seek hez mentett SD fájl sorszámát.
   sendCommand({PR_PLAY, config.lastStation()});
