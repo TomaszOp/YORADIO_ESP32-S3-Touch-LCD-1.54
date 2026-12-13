@@ -395,6 +395,10 @@ const char *getFormat(BitrateFormat _format) {
   }
 }
 
+// Powiadomienie VOLUME do wszystkich (clientId 0) wstawiamy do kolejki tylko raz: dopóki czeka,
+// kolejne zmiany głośności nic nie dokładają, a przy obsłudze i tak wysyłana jest bieżąca wartość.
+static volatile bool s_volNotifyPending = false;
+
 void NetServer::processQueue() {
   if (nsQueue == NULL) {
     return;
@@ -583,6 +587,7 @@ void NetServer::processQueue() {
         telnet.printf("##CLI.META#: %s\r\n> ", config.station.title);
         break;
       case VOLUME:
+        if (clientId == 0) s_volNotifyPending = false; // przed odczytem: późniejsza zmiana doda nowe powiadomienie
         sprintf(wsBuf, "{\"payload\":[{\"id\":\"volume\", \"value\": %d}]}", config.store.volume);
         telnet.printf("##CLI.VOL#: %d\r\n", config.store.volume);
         break;
@@ -884,15 +889,23 @@ void NetServer::requestOnChange(requestType_e request, uint8_t clientId) {
   if (nsQueue == NULL) {
     return;
   }
+  const bool volAll = (request == VOLUME && clientId == 0);
+  if (volAll) {
+    if (s_volNotifyPending) return;
+    s_volNotifyPending = true;
+  }
   nsRequestParams_t nsrequest;
   nsrequest.type = request;
   nsrequest.clientId = clientId;
-  xQueueSend(nsQueue, &nsrequest, NSQ_SEND_DELAY);
+  if (xQueueSend(nsQueue, &nsrequest, NSQ_SEND_DELAY) != pdTRUE && volAll) {
+    s_volNotifyPending = false; // kolejka pełna: następna zmiana spróbuje ponownie
+  }
 }
 
 void NetServer::resetQueue() {
   if (nsQueue != NULL) {
     xQueueReset(nsQueue);
+    s_volNotifyPending = false;
   }
 }
 

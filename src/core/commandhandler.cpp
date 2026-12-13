@@ -312,7 +312,10 @@ bool CommandHandler::exec(const char* command, const char* value, uint8_t cid) {
         return true;
     }
     if (strEquals(command, "volume")) { // Ha weben állítom a hangerő csúszkát itt kapja meg az értéket.
-        player.setVol(static_cast<uint8_t>(atoi(value)));
+        int v = atoi(value);
+        v = v < 0 ? 0 : (v > 100 ? 100 : v);
+        Serial.printf("##WEB.VOL<-: %d\n", v); // diagnostyka: co naprawdę przychodzi z WWW/API
+        player.setVol(static_cast<uint8_t>(v)); // ta sama wartość jest odrzucana w Player::setVol()
         return true;
     }
     if (strEquals(command, "sdpos")) {

@@ -9,6 +9,13 @@
 #include "timekeeper.h"
 #include "../displays/tools/l10n.h"
 #include "../pluginsManager/pluginsManager.h"
+
+// Scalanie zmian głośności: setVol() może być wołane bardzo często (suwak WWW, enkoder, API, MQTT).
+// Do kolejki playera trafia najwyżej jedno PR_VOL naraz; jego obsługa bierze NAJNOWSZĄ wartość (s_volTarget).
+static volatile int16_t  s_volTarget = -1;     // ostatnio zażądana głośność (-1: jeszcze żadnej)
+static volatile bool     s_volPending = false; // PR_VOL czeka w kolejce
+static volatile uint32_t s_volPendingMs = 0;   // kiedy je wysłano (zabezpieczenie, gdyby kolejka była pełna)
+
 #ifdef USE_NEXTION
   #include "../displays/nextion.h"
 #endif
@@ -241,8 +248,10 @@ void Player::loop() {
       }
       case PR_VOL:
       {
-        config.setVolume(requestP.payload);
-        Audio::setVolume(volToI2S(requestP.payload), 0);
+        s_volPending = false;  // najpierw zdejmij flagę, potem czytaj cel: późniejsza zmiana wyśle nowe PR_VOL
+        uint8_t vol = (s_volTarget >= 0) ? (uint8_t)s_volTarget : (uint8_t)requestP.payload;
+        config.setVolume(vol);
+        Audio::setVolume(volToI2S(vol), 0);
         break;
       }
       #ifdef USE_SD
@@ -419,6 +428,9 @@ void Player::_play(uint16_t stationId) {
   // ----- START PLAYING -----
   if (isConnected) {
     _status = PLAYING;
+    // Połączono: znika „[connecting]”. Linia tytułu zostaje pusta, dopóki stacja/plik nie poda tytułu (StreamTitle, ID3).
+    // Spacja zamiast "", bo Display::_title() przy pustym tytule wstawia nazwę stacji.
+    config.setTitle(" ");
     config.configPostPlaying(stationId);
     setOutputPins(true);
     if (player_on_start_play) player_on_start_play();
@@ -549,6 +561,11 @@ void Player::_loadVol(uint8_t volume) {
 void Player::setVol(uint8_t volume) {
   _volTicks = millis();
   _volTimer = true;
+  if (s_volTarget == volume) return;            // ta sama wartość: nic do zrobienia
+  s_volTarget = volume;
+  if (s_volPending && millis() - s_volPendingMs < 500) return; // poprzednie PR_VOL jeszcze w kolejce: weźmie nową wartość
+  s_volPending = true;
+  s_volPendingMs = millis();
   player.sendCommand({PR_VOL, volume});
 }
 
