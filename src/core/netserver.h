@@ -8,14 +8,29 @@ enum import_e      : uint8_t  { IMDONE=0, IMPL=1, IMWIFI=2 };
 const char emptyfs_html[] PROGMEM = R"(
 <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=0.25"><meta charset="UTF-8">
 <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAAYFBMVEUAAADYw1PcyVjYxFTaxlXYxFTbx1bcyVjZxVXbyFfcyFfaxlbax1bcyVjcyVjbyFfbyFfZxVXaxlbbx1fcyFjcyVjbx1fZxVXcyFjcyVjax1bbyFfcyVjbyFfax1bWwVKMlHGzAAAAH3RSTlMA+wv0zu6dBeVqSryjMRaCU97Fjz8liNk5HbFdDnWsEHoUsAAAAeFJREFUWMPtlllyrDAMRS1P2NjMQzc9RPvf5Ut1IPYjDRbJR1KVnD8Z7i1ZsgXsh1JW3usrC9Ta+2og620DiCjaaY65U4AIpqLqBb7R3B5xJucYRpI+U7jgHwsVLgjSLu74DmSvMTdhQVMMHAYeBhiQFAO5Y3CiGFzWBhDilmKQ4zsqm5uwQGvkCRfsytFkJIOhWWo+vz8uCfWMRqEVAJwsn+PsKgFA+YJR4UWe50Oc1Gt8vrFfyGC19153+afUvVMA+ADAaH5QXhvA/wB3yEICfgAqsvys8BngiPor4AaSpM8BN7lQRrrAbcBSLvMeKqmvVhtYh8mxqjCi7Tnnk4YDKYzRy9DPA2Uy9CoYDBShsCrKitxCnUUnm7qHFwyUYTlOAXYHWxP0TTzBbm1UBGIPfMkDZRcMur1bFPdAxEQPXhI1TNLSj+HxK9l9u8H41RrcKQZub5THbdxA7M3WAZL/EvRp0PDPGEgM9CxBqo9mYMcpAAPyzNZMx2aysUUWzYSi7lzSwALGGG3rvO/zurajM4BQJh0aXAGglACYg2v6uw64h2ZJfOIcp2lxh4ZgkEncRjAKF8AtYCI53M2mQc1IlNrAM7lyZ0akHKURsVaokxuLYxfD6ot8w+nOFuyP5/wDsZKME0E1GogAAAAASUVORK5CYII=">
-<title>ёRadio - WEB Board Uploader</title><style>html, body { margin: 0; padding: 0; height: 100%; } body{background-color:#000;color:#e3d25f;font-size:20px;display:flex;flex-direction:column;}
-hr{margin:20px 0;border:0; border-top:#555 1px solid;} p{text-align:center;margin-bottom:10px;} section{max-width:500px; text-align:center;margin:0 auto 30px auto;padding:20px;flex:1;}
-.hidden{display:none;}a { color: var(--accent-color); text-decoration: none; font-weight: bold } a:hover { text-decoration: underline }
-#copy { text-align: center; padding: 14px; font-size: 14px; }
-input[type=file]{color:#ccc;} input[type=file]::file-selector-button, input[type=submit]{border:2px solid #e3d25f;color:#000;padding:6px 16px;border-radius:25px;background-color:#e3d25f;margin:0 6px;cursor:pointer;}
-input[type=submit]{font-size:18px;text-transform:uppercase;padding:8px 26px;margin-top:10px;font-family:Times;} span{color:#ccc} .flex{display:flex;justify-content: space-around;margin-top:10px;}
-input[type=text],input[type=password]{width:170px;background:#272727;color:#e3d25f;padding:6px 12px;font-size:20px;border:#2d2d2d 1px solid;margin:4px 0 0 4px;border-radius:4px;outline:none;}
-@media screen and (max-width:480px) {section{zoom:0.7;-moz-transform:scale(0.7);}}
+<title>ёRadio - WEB Board Uploader</title><style>
+:root{--bg:#0c110e;--card:#111813;--odd:#18221c;--bd:#25362b;--tx:#c9d6cd;--hl:#fff;--ac:#4ade80;--acd:#22a35a;--act:#06140b}
+html{background:#0c110e}html,body{margin:0;padding:0;min-height:100%}
+body{background:radial-gradient(1200px 600px at 50% -200px,#122019,var(--bg));background-attachment:fixed;color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,Arial,sans-serif;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+h2{color:var(--ac);font-size:20px;letter-spacing:.04em;margin:0 0 6px}
+hr{margin:18px 0;border:0;border-top:1px solid var(--bd)}
+p{text-align:center;margin:10px 0}
+section{width:100%;max-width:520px;text-align:center;margin:20px auto;padding:22px 20px;background:var(--card);border:1px solid var(--bd);border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.hidden{display:none}
+a{color:var(--ac);text-decoration:none;font-weight:600}a:hover{text-decoration:underline}
+#copy{text-align:center;padding:12px;font-size:12px;opacity:.6}
+span{color:var(--tx);font-size:14px}
+label{color:var(--hl);font-weight:600;font-size:14px;margin-right:6px}
+input[type=file]{color:var(--tx);font:inherit;font-size:14px;max-width:100%}
+input[type=file]::file-selector-button{border:1px solid var(--ac);color:var(--ac);background:var(--odd);padding:8px 14px;border-radius:10px;margin-right:10px;cursor:pointer;font:inherit;font-weight:600}
+input[type=file]::file-selector-button:hover{background:var(--ac);color:var(--act)}
+input[type=submit]{border:0;color:var(--act);background:var(--ac);padding:11px 26px;border-radius:12px;font:inherit;font-weight:700;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;margin-top:6px;box-shadow:0 6px 20px rgba(74,222,128,.25)}
+input[type=submit]:hover{background:var(--acd)}
+.flex{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:12px}
+input[type=text],input[type=password]{width:180px;background:var(--odd);color:var(--hl);padding:10px 12px;font:inherit;border:1px solid var(--bd);border-radius:10px;margin:4px 0 0 4px;outline:none}
+input[type=text]:focus,input[type=password]:focus{border-color:var(--ac);box-shadow:0 0 0 3px rgba(74,222,128,.25)}
+@media screen and (max-width:480px){section{margin:10px 8px;width:auto;padding:18px 14px}}
 </style>
 <script type="text/javascript" src="/variables.js"></script>
 </head><body>
@@ -60,7 +75,7 @@ const char index_html[] PROGMEM = R"(
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="theme-color" content="#e3d25f">
+  <meta name="theme-color" content="#0c110e">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAAYFBMVEUAAADYw1PcyVjYxFTaxlXYxFTbx1bcyVjZxVXbyFfcyFfaxlbax1bcyVjcyVjbyFfbyFfZxVXaxlbbx1fcyFjcyVjbx1fZxVXcyFjcyVjax1bbyFfcyVjbyFfax1bWwVKMlHGzAAAAH3RSTlMA+wv0zu6dBeVqSryjMRaCU97Fjz8liNk5HbFdDnWsEHoUsAAAAeFJREFUWMPtlllyrDAMRS1P2NjMQzc9RPvf5Ut1IPYjDRbJR1KVnD8Z7i1ZsgXsh1JW3usrC9Ta+2og620DiCjaaY65U4AIpqLqBb7R3B5xJucYRpI+U7jgHwsVLgjSLu74DmSvMTdhQVMMHAYeBhiQFAO5Y3CiGFzWBhDilmKQ4zsqm5uwQGvkCRfsytFkJIOhWWo+vz8uCfWMRqEVAJwsn+PsKgFA+YJR4UWe50Oc1Gt8vrFfyGC19153+afUvVMA+ADAaH5QXhvA/wB3yEICfgAqsvys8BngiPor4AaSpM8BN7lQRrrAbcBSLvMeKqmvVhtYh8mxqjCi7Tnnk4YDKYzRy9DPA2Uy9CoYDBShsCrKitxCnUUnm7qHFwyUYTlOAXYHWxP0TTzBbm1UBGIPfMkDZRcMur1bFPdAxEQPXhI1TNLSj+HxK9l9u8H41RrcKQZub5THbdxA7M3WAZL/EvRp0PDPGEgM9CxBqo9mYMcpAAPyzNZMx2aysUUWzYSi7lzSwALGGG3rvO/zurajM4BQJh0aXAGglACYg2v6uw64h2ZJfOIcp2lxh4ZgkEncRjAKF8AtYCI53M2mQc1IlNrAM7lyZ0akHKURsVaokxuLYxfD6ot8w+nOFuyP5/wDsZKME0E1GogAAAAASUVORK5CYII=">
