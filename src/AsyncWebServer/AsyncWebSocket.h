@@ -95,8 +95,13 @@ class AsyncWebSocketMessageBuffer {
     AsyncWebSocketMessageBuffer(const AsyncWebSocketMessageBuffer &); 
     AsyncWebSocketMessageBuffer(AsyncWebSocketMessageBuffer &&); 
     ~AsyncWebSocketMessageBuffer(); 
-    void operator ++(int i) { (void)i; _count++; }
-    void operator --(int i) { (void)i; if (_count > 0) { _count--; } ;  }
+    // licznik zmieniany z loopTask i async_tcp - operacje atomowe
+    void operator ++(int i) { (void)i; __atomic_fetch_add(&_count, 1, __ATOMIC_SEQ_CST); }
+    void operator --(int i) {
+      (void)i;
+      uint32_t c = __atomic_load_n(&_count, __ATOMIC_SEQ_CST);
+      while (c > 0 && !__atomic_compare_exchange_n(&_count, &c, c - 1, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST)) {}
+    }
     bool reserve(size_t size);
     void lock() { _lock = true; }
     void unlock() { _lock = false; }
@@ -170,6 +175,9 @@ class AsyncWebSocketClient {
 
     uint32_t _lastMessageTime;
     uint32_t _keepAlivePeriod;
+
+    // chroni _controlQueue/_messageQueue przed równoczesnym dostępem z loopTask i async_tcp
+    AsyncWebLock _queueLock;
 
     void _queueMessage(AsyncWebSocketMessage *dataMessage);
     void _queueControl(AsyncWebSocketControl *controlMessage);
