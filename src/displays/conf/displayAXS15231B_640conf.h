@@ -5,7 +5,7 @@
     Zmiany względem prostego skalowania (zegar 70 px jak w displayST7796conf.h jest wyższy i szerszy niż
     zegar SSD1322):
     - nazwa stacji (meta) na całą szerokość, zegar zaczyna się pod nią (y 42..112) po prawej,
-    - tytuły w lewej kolumnie o szerokości 350 px (zegar z sekundami zajmuje ok. 270 px),
+    - tytuły w lewej kolumnie o szerokości 320 px (bufor zegara z sekundami: 309 px, od x 327),
     - data w osobnym wierszu pod zegarem (widżet czyści cały wiersz), stopka niżej, pasek głośności na dole,
     - pozycje poza ekranem w SSD1322 (playlBGConf top 66, namedayConf top 175) ustawione w obrębie 172 px.
     Własne zmiany: skopiuj do conf/displayAXS15231B_640conf_custom.h
@@ -18,7 +18,7 @@
 #define DSP_HEIGHT   172
 #define TFT_FRAMEWDT 2
 #define MAX_WIDTH    DSP_WIDTH - TFT_FRAMEWDT * 2
-#define LEFT_COL     350 // szerokość lewej kolumny (tytuły), obok zegara
+#define LEFT_COL     320 // szerokość lewej kolumny (tytuły): kończy się na x 322, bufor zegara zaczyna się na x 327
 
 #define HIDE_HEAPBAR
 //#define HIDE_VOL

@@ -1212,6 +1212,9 @@ AsyncWebSocketMessageBuffer * AsyncWebSocket::makeBuffer(size_t size)
 {
   AsyncWebSocketMessageBuffer * buffer = new AsyncWebSocketMessageBuffer(size); 
   if (buffer) {
+    // zablokowany przed dodaniem do listy, żeby _cleanBuffers() z async_tcp go nie usunął;
+    // odblokowuje textAll()/binaryAll()
+    buffer->lock();
     AsyncWebLockGuard l(_lock);
     _buffers.add(buffer);
   }
@@ -1223,6 +1226,9 @@ AsyncWebSocketMessageBuffer * AsyncWebSocket::makeBuffer(uint8_t * data, size_t 
   AsyncWebSocketMessageBuffer * buffer = new AsyncWebSocketMessageBuffer(data, size); 
   
   if (buffer) {
+    // zablokowany przed dodaniem do listy, żeby _cleanBuffers() z async_tcp go nie usunął;
+    // odblokowuje textAll()/binaryAll()
+    buffer->lock();
     AsyncWebLockGuard l(_lock);
     _buffers.add(buffer);
   }
